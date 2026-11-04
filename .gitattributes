@@ -1,0 +1,3 @@
+# This file contains generated INSERT statements used to initialize Docker SQL Server.
+# Keep it in the repository, but exclude it from GitHub's language statistics.
+database/docker/002_seed_data.sql linguist-generated=true
