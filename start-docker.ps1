@@ -15,8 +15,10 @@ if ($LASTEXITCODE -ne 0) {
 if (-not (Test-Path -LiteralPath $envFile)) {
     $randomPart = [Guid]::NewGuid().ToString('N')
     $password = "Mosa!A1$randomPart"
+    $appSecret = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N')
     $settings = @(
         "MSSQL_SA_PASSWORD=$password"
+        "APP_SECRET_KEY=$appSecret"
         'DB_NAME=ECommerceMultimodalV1'
         'APP_PORT=5050'
         'SQL_PORT=14330'
@@ -27,6 +29,17 @@ if (-not (Test-Path -LiteralPath $envFile)) {
         [Text.UTF8Encoding]::new($false)
     )
     Write-Host 'Đã tạo cấu hình riêng tại .env.docker (file này không được đưa vào Git).'
+}
+
+$existingSettings = Get-Content -LiteralPath $envFile
+if (-not ($existingSettings -match '^APP_SECRET_KEY=')) {
+    $appSecret = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N')
+    [IO.File]::AppendAllText(
+        $envFile,
+        "APP_SECRET_KEY=$appSecret`n",
+        [Text.UTF8Encoding]::new($false)
+    )
+    Write-Host 'Đã bổ sung khóa ký phiên khách hàng vào .env.docker.'
 }
 
 $configuration = @{}

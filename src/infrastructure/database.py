@@ -27,12 +27,15 @@ class SqlServerConnectionFactory:
             f"Encrypt={encrypt};TrustServerCertificate=yes;"
         )
 
-    @contextmanager
-    def connect(self):
-        connection = pyodbc.connect(
+    def open(self):
+        return pyodbc.connect(
             self.connection_string,
             timeout=int(os.getenv("DB_CONNECT_TIMEOUT", "5")),
         )
+
+    @contextmanager
+    def connect(self):
+        connection = self.open()
         try:
             yield connection
         finally:

@@ -11,6 +11,8 @@ Website văn phòng phẩm chạy cục bộ, lấy cảm hứng từ nhịp b�
 - Catalog có 101 sản phẩm, trong đó 89 sản phẩm đang hoạt động và 50 sản phẩm còn hàng.
 - 89 ảnh catalog thật được đóng gói cùng source.
 - Ghi lịch sử truy vấn vào `dbo.SearchEvents`.
+- Giỏ hàng theo từng dòng, checkout COD hoặc trả trước và tra cứu đơn trong phiên khách.
+- Chốt lại giá, giữ tồn nguyên tử và chống tạo đơn trùng bằng `request_id`.
 - Không sử dụng bảng `ProductSize`.
 
 ## Kiến trúc
@@ -18,15 +20,18 @@ Website văn phòng phẩm chạy cục bộ, lấy cảm hứng từ nhịp b�
 ```text
 Presentation (Flask routes + responsive web UI)
                     │
-Application (SearchOrchestrator + RankingService + ImageEncoder)
+Application (SearchOrchestrator + CheckoutService + các port)
                     │
-Infrastructure (ProductRepository + pyodbc + SQL Server)
+Infrastructure (Repository + UnitOfWork + pyodbc + SQL Server)
 ```
 
 - Text: chuẩn hóa tiếng Việt, khớp tên/mô tả/brand/category/color và xếp hạng.
 - Voice: Web Speech API (`vi-VN`) chuyển giọng nói thành text rồi dùng cùng pipeline.
 - Image: encoder local lấy màu chủ đạo từ ảnh, kết hợp mô tả tùy chọn và xếp hạng catalog. `DominantColorImageEncoder` là điểm thay thế trực tiếp bằng CLIP + vector index sau này.
 - Mỗi lần tìm được ghi vào `dbo.SearchEvents` bằng truy vấn tham số hóa.
+- Checkout ghi `Orders`, `OrderLines`, `StockReservations` và `AuditLogs` trong cùng một transaction.
+- Tồn khả dụng được tính bằng `OnHand - Reserved`; cập nhật giữ hàng có điều kiện để không bán vượt tồn.
+- Phần giữ của đơn trả trước được giải phóng đúng một lần khi hết hạn và đơn chuyển sang `EXPIRED`.
 - Không sử dụng bảng `ProductSize`. Migration `database/001_remove_product_size.sql` chỉ xóa nếu bảng tồn tại.
 - Catalog văn phòng phẩm và giá VND ban đầu được thiết lập bởi `database/002_stationery_catalog.sql`.
 - Trước khi đổi catalog, migration local lưu bản ghi cũ trong schema `archive` để có thể khôi phục.
@@ -49,11 +54,9 @@ Bạn không cần cài Python, SQL Server hoặc ODBC Driver riêng nếu chạ
 Sao chép URL tại nút **Code** trên GitHub, sau đó chạy:
 
 ```powershell
-git clone <URL-repository>
-cd multimodal-store
+git clone https://github.com/LETUANDUONG/PTTKHTTT-IMPLEMENTATION.git
+cd PTTKHTTT-IMPLEMENTATION
 ```
-
-Nếu repository đang private, chủ repository phải thêm tài khoản GitHub của bạn vào danh sách collaborator trước.
 
 ### 3. Khởi động
 
@@ -134,11 +137,11 @@ docker compose --env-file .env.docker down --volumes
 Yêu cầu: SQL Server đang chạy, Windows Authentication truy cập được `localhost/ECommerceMultimodalV1`, Python 3.11+ và ODBC Driver 18.
 
 ```powershell
-cd C:\Users\lekim\OneDrive\Documents\ChatGPT\PTTKHTTT\multimodal-store
+cd PTTKHTTT-IMPLEMENTATION
 .\run.ps1
 ```
 
-Mở <http://127.0.0.1:5050>. Lần chạy đầu script tạo `.venv` và cài các dependency trong `requirements.txt`.
+Mở <http://127.0.0.1:5050>. Lần chạy đầu script tạo `.venv`, cài dependency và chạy các script schema/seed idempotent trước khi mở website.
 
 Các biến cấu hình tùy chọn có trong `.env.example`; đặt chúng ở môi trường PowerShell trước khi chạy nếu instance/database khác mặc định.
 
@@ -153,10 +156,19 @@ docker-compose.yml
 
 - `database/docker/001_schema.sql`: schema có thể chạy lặp lại.
 - `database/docker/002_seed_data.sql`: dữ liệu demo có thể chạy lặp lại mà không nhân đôi.
+- `database/docker/003_transactional_core.sql`: khách, tồn, đơn, dòng đơn, phần giữ và audit.
 - `tools/init_database.py`: chờ SQL Server, chạy schema/seed và kiểm tra số bản ghi.
 - `tools/export_docker_database.py`: xuất lại seed từ SQL Server local.
 - `start-docker.ps1`: tự sinh secret và khởi động hệ thống.
 - `package-docker.ps1`: tạo gói ZIP sạch để gửi.
+
+### Chạy kiểm thử nghiệp vụ
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+Bộ test hiện kiểm tra checkout COD/trả trước, gộp dòng trùng, chốt giá, rollback khi thiếu tồn và tính idempotent của yêu cầu đặt hàng.
 
 ## Bảo mật và bản quyền dữ liệu
 

@@ -25,8 +25,8 @@ def odbc_value(value: str) -> str:
 
 def connection_string(database: str) -> str:
     driver = os.getenv("DB_DRIVER", "ODBC Driver 18 for SQL Server")
-    server = os.getenv("DB_SERVER", "db,1433")
-    user = os.getenv("DB_USER", "sa").strip()
+    server = os.getenv("DB_SERVER", "localhost")
+    user = os.getenv("DB_USER", "").strip()
     password = os.getenv("DB_PASSWORD", "")
     encrypt = os.getenv("DB_ENCRYPT", "yes")
     auth = (
@@ -76,7 +76,11 @@ def run_script(connection: pyodbc.Connection, path: Path) -> None:
 
 
 def main() -> None:
-    scripts = [SQL_DIRECTORY / "001_schema.sql", SQL_DIRECTORY / "002_seed_data.sql"]
+    scripts = [
+        SQL_DIRECTORY / "001_schema.sql",
+        SQL_DIRECTORY / "002_seed_data.sql",
+        SQL_DIRECTORY / "003_transactional_core.sql",
+    ]
     missing = [str(path) for path in scripts if not path.exists()]
     if missing:
         raise FileNotFoundError("Thiếu SQL khởi tạo: " + ", ".join(missing))
@@ -98,9 +102,12 @@ def main() -> None:
         staging = cursor.execute(
             "SELECT COUNT(*) FROM dbo.ExternalProductStaging"
         ).fetchval()
+        inventory = cursor.execute(
+            "SELECT COUNT(*) FROM dbo.InventoryBalances"
+        ).fetchval()
     print(
         f"Database đã sẵn sàng: Products={products}, "
-        f"Active={active}, Staging={staging}."
+        f"Active={active}, Staging={staging}, Inventory={inventory}."
     )
 
 

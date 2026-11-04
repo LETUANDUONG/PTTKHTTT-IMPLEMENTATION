@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='checkout.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='a11y.css') }}">
 </head>
 <body data-currency="{{ currency }}">
@@ -124,6 +125,26 @@
   <footer id="footer">
     <div class="shell footer-grid"><div class="brand brand--footer"><span class="brand__mark">M</span><span><b>MOSA</b><small>stationery &amp; paper</small></span></div><p>Văn phòng phẩm cho học tập, sáng tạo và những ngày làm việc thật gọn gàng.</p><div><b>Danh mục</b><span>Bút viết</span><span>Sổ &amp; giấy</span><span>Dụng cụ</span></div><div><b>Tìm kiếm thông minh</b><span>Văn bản</span><span>Giọng nói</span><span>Hình ảnh</span></div></div>
   </footer>
+
+  <dialog class="cart-dialog" id="cartDialog" aria-labelledby="cartTitle">
+    <div class="cart-dialog__header">
+      <div><span class="eyebrow">GIỎ HÀNG &amp; CHECKOUT</span><h2 id="cartTitle">Đơn hàng của bạn</h2></div>
+      <button id="closeCart" class="dialog-close" type="button" aria-label="Đóng giỏ hàng">×</button>
+    </div>
+    <div class="cart-items" id="cartItems"></div>
+    <div class="cart-summary"><span>Tạm tính</span><strong id="cartTotal">0 ₫</strong></div>
+    <form id="checkoutForm" class="checkout-form">
+      <label>Họ và tên<input name="customer_name" autocomplete="name" minlength="2" maxlength="120" required></label>
+      <label>Điện thoại hoặc email<input name="contact" autocomplete="tel" minlength="5" maxlength="120" required></label>
+      <label class="checkout-form__wide">Địa chỉ giao hàng<textarea name="shipping_address" autocomplete="street-address" minlength="8" maxlength="500" required></textarea></label>
+      <label class="checkout-form__wide">Phương thức thanh toán
+        <select name="payment_method"><option value="COD">Thanh toán khi nhận hàng (COD)</option><option value="PREPAID">Thanh toán trước (chờ kết nối cổng)</option></select>
+      </label>
+      <p class="checkout-note checkout-form__wide">Giá và tồn kho sẽ được kiểm tra lại. Đơn trả trước được giữ hàng trong 15 phút; hệ thống chống tạo trùng khi bạn gửi lại yêu cầu.</p>
+      <button class="checkout-submit checkout-form__wide" type="submit">Xác nhận đặt hàng</button>
+    </form>
+    <div class="checkout-result" id="checkoutResult" role="status" hidden></div>
+  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>

@@ -11,16 +11,18 @@ class ProductRepository:
 
     def list_active(self, category: str = "") -> list[Product]:
         sql = """
-            SELECT ProductId, ProductCode, Name, NameVi, Brand, Category, Color,
-                   Price, Stock, Description, DescriptionVi, ImagePath
-            FROM dbo.Products
-            WHERE IsActive = 1
+            SELECT p.ProductId, p.ProductCode, p.Name, p.NameVi, p.Brand, p.Category, p.Color,
+                   p.Price, COALESCE(i.OnHand - i.Reserved, p.Stock) AS Stock,
+                   p.Description, p.DescriptionVi, p.ImagePath
+            FROM dbo.Products AS p
+            LEFT JOIN dbo.InventoryBalances AS i ON i.ProductId = p.ProductId
+            WHERE p.IsActive = 1
         """
         params: list[str] = []
         if category:
-            sql += " AND Category = ?"
+            sql += " AND p.Category = ?"
             params.append(category)
-        sql += " ORDER BY CASE WHEN Stock > 0 THEN 0 ELSE 1 END, ProductId"
+        sql += " ORDER BY CASE WHEN COALESCE(i.OnHand - i.Reserved, p.Stock) > 0 THEN 0 ELSE 1 END, p.ProductId"
 
         with self.connection_factory.connect() as connection:
             rows = connection.cursor().execute(sql, params).fetchall()
@@ -45,11 +47,11 @@ class ProductRepository:
 
     def categories(self) -> list[dict]:
         sql = """
-            SELECT Category, COUNT(*) AS ProductCount
-            FROM dbo.Products
-            WHERE IsActive = 1
-            GROUP BY Category
-            ORDER BY COUNT(*) DESC, Category
+            SELECT p.Category, COUNT(*) AS ProductCount
+            FROM dbo.Products AS p
+            WHERE p.IsActive = 1
+            GROUP BY p.Category
+            ORDER BY COUNT(*) DESC, p.Category
         """
         with self.connection_factory.connect() as connection:
             rows = connection.cursor().execute(sql).fetchall()
