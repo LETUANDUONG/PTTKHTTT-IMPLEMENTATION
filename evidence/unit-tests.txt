@@ -1,0 +1,26 @@
+test_boolean_quantity_is_rejected (test_checkout.CheckoutServiceTests.test_boolean_quantity_is_rejected) ... ok
+test_cod_order_reserves_stock_and_snapshots_price (test_checkout.CheckoutServiceTests.test_cod_order_reserves_stock_and_snapshots_price) ... ok
+test_duplicate_lines_are_aggregated_before_reservation (test_checkout.CheckoutServiceTests.test_duplicate_lines_are_aggregated_before_reservation) ... ok
+test_one_insufficient_line_rolls_back_all_reservations (test_checkout.CheckoutServiceTests.test_one_insufficient_line_rolls_back_all_reservations) ... ok
+test_prepaid_order_stays_pending (test_checkout.CheckoutServiceTests.test_prepaid_order_stays_pending) ... ok
+test_price_change_rolls_back_customer_and_order (test_checkout.CheckoutServiceTests.test_price_change_rolls_back_customer_and_order) ... ok
+test_same_request_returns_same_order_without_reserving_twice (test_checkout.CheckoutServiceTests.test_same_request_returns_same_order_without_reserving_twice) ... ok
+test_same_request_with_different_content_is_rejected (test_checkout.CheckoutServiceTests.test_same_request_with_different_content_is_rejected) ... ok
+test_checkout_route_creates_signed_guest_identity (test_checkout_api.CheckoutApiTests.test_checkout_route_creates_signed_guest_identity) ... ok
+test_checkout_route_rejects_boolean_quantity (test_checkout_api.CheckoutApiTests.test_checkout_route_rejects_boolean_quantity) ... ok
+test_checkout_route_rejects_invalid_payment_method (test_checkout_api.CheckoutApiTests.test_checkout_route_rejects_invalid_payment_method) ... ok
+test_consent_isolation_opt_out_and_reenable (test_recommendations.RecommendationTests.test_consent_isolation_opt_out_and_reenable) ... ok
+test_context_similarity_and_hard_eligibility (test_recommendations.RecommendationTests.test_context_similarity_and_hard_eligibility) ... ok
+test_dismissal_and_bounded_fallback (test_recommendations.RecommendationTests.test_dismissal_and_bounded_fallback) ... ok
+test_expired_budget_uses_eligible_fallback (test_recommendations.RecommendationTests.test_expired_budget_uses_eligible_fallback) ... ok
+test_history_retention_and_future_signal_exclusion (test_recommendations.RecommendationTests.test_history_retention_and_future_signal_exclusion) ... ok
+test_invalid_event_and_preference_types (test_recommendations.RecommendationTests.test_invalid_event_and_preference_types) ... ok
+test_expiry_uses_application_clock_and_returns_affected_orders (test_reservations.ReservationLifecycleTests.test_expiry_uses_application_clock_and_returns_affected_orders) ... ok
+test_non_object_or_non_text_query_is_rejected (test_search.SearchTests.test_non_object_or_non_text_query_is_rejected) ... ok
+test_unsupported_mode_is_client_error (test_search.SearchTests.test_unsupported_mode_is_client_error) ... ok
+test_vietnamese_d_stroke_matches_ascii_query (test_search.SearchTests.test_vietnamese_d_stroke_matches_ascii_query) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.041s
+
+OK

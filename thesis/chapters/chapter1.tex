@@ -1,0 +1,493 @@
+% Source PDF page 9
+\chapter{Requirements Definition}\label{chap-1}
+\FloatBarrier
+\section{Introduction and Business Context}\label{sec-1-1}
+\subsection{The Studied Organization}\label{sec-1-1-1}
+MOSA Stationery is a stationery retail store established as a case study for the Information Systems Analysis and Design course. This thesis investigates a direct-to-consumer (B2C) retail model featuring a unified product catalog and a centralized inventory source. Within this document, MOSA represents a hypothetical organization constructed for systems analysis and prototyping; no field survey has been conducted to claim actual staffing scale, revenue figures, or operational efficiency of a real-world enterprise.
+
+The system must connect the workflows of customers, catalog management, warehouse control, operations, and administration. Text, voice, and image search assist customers in expressing their needs, while the shopping cart, order processing, inventory reservation, and fulfillment tracking transform those needs into verifiable transactions. Customer profile management, feedback handling, and management reporting further establish post-sales accountability and executive visibility.
+
+\subsubsection*{Responsibility Structure}
+The store owner or manager determines sales policies, prioritizes resources, and reviews management reports. Catalog staff maintain product content and pricing, whereas warehouse staff are responsible for stock quantities and inventory adjustment vouchers. Operations staff receive orders, coordinate deliveries, and concurrently handle customer care in a small-scale retail structure. System administrators assign roles and control access permissions. Although a single staff member may hold multiple roles in practice, system permissions and audit logs must remain strictly segregated by task responsibility.
+
+\subsection{Business Model and Value Proposition}\label{sec-1-1-2}
+MOSA operates under a B2C retail model: the store procures and manages merchandise, publishes retail prices, receives orders directly from customers, and coordinates with shipping carriers for order fulfillment. Within the scope of this study, revenue is generated from product sales, and any applicable shipping fees must be disclosed prior to customer order confirmation. The core value proposition consists of an easily searchable stationery catalog, transparent pricing and stock availability, convenient checkout, and traceable post-sales support.
+
+The primary value chain encompasses product information intake, catalog publication, customer consultation and search, cart selection management, order confirmation, payment processing, fulfillment preparation, delivery tracking, and post-sales support. Relevant cost categories for analysis include cost of goods sold, labor, shipping, infrastructure, and maintenance. Empirical data is not yet available to compute net profit, profit margins, or payback periods; consequently, such financial metrics are not claimed as outcomes of the prototype.
+
+% Source PDF page 10
+\subsection{Products, Customers, and Sales Channels}\label{sec-1-1-3}
+\subsubsection*{Products}
+The target catalog comprises stationery items for academic and office use, such as pens, notebooks, paper products, and filing supplies. Each product code represents a distinct orderable unit; published attributes include product code, name, category, brand (when applicable), unit of measure, description, images, price, and sales status. Color or other distinguishing attributes must be explicitly stated whenever they affect buyer selection. This analysis does not yet extend to multi-variant matrix management, multi-warehouse distribution, or batch/lot tracking.
+
+The footwear, bag, and accessory records referenced in the experiments of Chapter 3 originate from an earlier prototype (A6 V02). Those tables and experimental outcomes are retained solely to reflect the exact dataset utilized during that testing phase and must not be interpreted as MOSA's active merchandise assortment. The implementation in Chapter 5 uses a stationery catalog; switching datasets does not automatically guarantee that AI model performance metrics remain unchanged.
+
+\subsubsection*{Customers}
+The assumed target customer segments include school students, university students, office workers, and individuals purchasing stationery for personal or small-group needs. Customers may know the exact item name, only know its intended use, operate under a strict budget constraint, or only possess a reference image. Their corresponding needs are rapid search, accurate filtering, clear understanding of selling units, visibility into stock availability, and order tracking. No empirical survey has been conducted to assert the demographic share or average expenditure of each segment.
+
+\subsubsection*{Sales Channels and Touchpoints}
+The MOSA website serves as the proposed online transaction channel and is partially implemented in Chapter 5. Telephone calls, messaging apps, or in-person consultations represent advisory and support touchpoints in the assumed current-state model, requiring staff to record relevant details into customer profiles or support tickets. There is no basis to claim an active e- commerce marketplace storefront, specific social media accounts, or omnichannel sales synchronization. Payment gateways and shipping carriers act as transaction fulfillment partners rather than retail sales channels of the store.
+
+\subsection{Objectives and Scope of Analysis}\label{sec-1-1-4}
+The primary objective is to unify data and operational accountability from product discovery through post-sales care: helping customers locate the right items, reducing ordering discrepancies, protecting information integrity, managing the product catalog, supporting product discovery, maintaining customer profiles, handling feedback, and providing evidence-based management reports. Goal codes BG01-BG09 and the acceptance criteria in Sections 1.5 and 1.7 form the basis for verification; no claims of revenue growth or time reduction are made without empirical measurement.
+
+The system scope covers a single retail store, a single inventory source, one shipping address per order, and a single primary shipment per order. Multi-vendor marketplaces, multi-warehouse operations, general ledger accounting, dynamic automated pricing, automated refunds, and third- party marketplace synchronization are excluded from scope. Because the target system analysis is broader than the implemented prototype, the actual implementation status is explicitly noted within each use case specification and in Chapter 5.
+
+% Source PDF page 11
+\subsection{Analysis of Business Activities}\label{sec-1-1-5}
+The fourteen business activities below describe the proposed business model based on the assumed baseline environment. Each activity defines accountability, inputs, business processing logic, outputs, and required controls; this catalog does not imply that every module has been fully implemented in code.
+
+\subsubsection*{NV01 Maintain Product Catalog}
+Responsibility: Catalog staff; store manager approves pricing policies.
+
+Trigger and Input: Arrival of new products or changes to product name, attributes, price, images, or sales status. Inputs consist of merchandise specifications and approved publication content.
+
+Business Processing: Verify product code and category; standardize name, unit of measure, and attributes; cross-check price and images; publish or discontinue sales; log the modifying user and timestamp.
+
+Output and Handoff: A unified catalog shared across consultation, search, and ordering; historical order lines retain their locked-in purchase prices.
+
+Issues and Controls: Duplicate codes, incorrect images, or missing descriptions lead to inaccurate search results. Enforce mandatory validation prior to publication and prohibit deletion of products with existing transaction history.
+
+System Mapping and Metrics: UC07; product data; measured by the percentage of catalog records containing all mandatory fields.
+
+\subsubsection*{NV02 Consult and Search Products}
+Responsibility: Customer expresses purchasing needs; sales staff assist when necessary.
+
+Trigger and Input: Customer knows the product name, intended use, or possesses a reference image. Inputs include text descriptions, images, budget constraints, and purchasing conditions.
+
+Business Processing: Clarify customer needs; normalize keywords or voice transcripts; query the catalog; filter by constraints; explain product specifications and stock availability.
+
+Output and Handoff: A ranked list of matching products and selections for detailed viewing; no financial transaction or inventory reservation is created at this stage.
+
+Issues and Controls: Manual consultation easily overlooks product attributes or misinterprets 'under' versus 'at most' price bounds. The system explicitly displays active filter criteria and distinguishes input validation errors from zero-result queries.
+
+System Mapping and Metrics: UC01, UC02, UC11; search queries and catalog; measured by search task completion rate across a defined test scenario suite.
+
+% Source PDF page 12
+\subsubsection*{NV03 Manage Purchase Selections in Shopping Cart}
+Responsibility: Customer; the system maintains the session cart.
+
+Trigger and Input: Customer selects a product or modifies purchasing intent. Inputs include product code, quantity, and previously selected cart lines.
+
+Business Processing: Add new line or merge lines sharing the same product code; validate quantity; update or remove lines; compute provisional subtotal; alert if product status, price, or available stock has changed.
+
+Output and Handoff: A shopping cart reflecting current purchasing intent ready for checkout handoff; it does not constitute a confirmed order or create an inventory reservation.
+
+Issues and Controls: Manual recording is prone to duplicate lines, invalid quantities, or stale prices. Accept only positive integers and re-validate all prices and stock upon checkout.
+
+System Mapping and Metrics: UC03; cart data; measured by the count of invalid quantity attempts blocked.
+
+\subsubsection*{NV04 Receive and Confirm Orders}
+Responsibility: Customer and operations staff.
+
+Trigger and Input: Customer confirms purchase intent. Inputs consist of the cart, contact details, shipping address, and selected payment method.
+
+Business Processing: Validate delivery information; recalculate current prices and stock availability; receive customer confirmation of total amount; create the order with locked-in line prices; reserve inventory within a single atomic database transaction; return the order code.
+
+Output and Handoff: An order record with a unique identifier, status, total amount, and active inventory reservation; COD orders explicitly distinguish order confirmation from uncollected payment.
+
+Issues and Controls: Duplicate request submissions can generate duplicate orders, and concurrent buyers may contend for the last unit in stock. Enforce idempotency keys and perform stock checks inside an atomic database transaction.
+
+System Mapping and Metrics: UC04; orders, order lines, inventory reservations; measured by duplicate order count and overselling incidents.
+
+% Source PDF page 13
+\subsubsection*{NV05 Track and Reconcile Payments}
+Responsibility: Operations staff, payment gateway, and COD collection carrier.
+
+Trigger and Input: Receipt of a payment gateway notification or COD settlement sheet. Inputs include reference code, order code, amount, transaction outcome, and sender identity.
+
+Business Processing: Authenticate notification source; reconcile order code and payment amount; check for previously processed events; update payment status or route to manual reconciliation; log audit evidence for every payment attempt.
+
+Output and Handoff: Verifiable payment status; prepaid orders are confirmed for fulfillment only after a valid payment confirmation is recorded.
+
+Issues and Controls: Duplicate or delayed callbacks do not represent newly collected funds. Never mark an order as paid solely from a client browser return URL, and do not trigger automated refunds without an established verification workflow.
+
+System Mapping and Metrics: Payment branches of UC04 and UC09; payment attempts; measured by the number of transactions requiring manual reconciliation. Live gateway integration is not included in the prototype.
+
+\subsubsection*{NV06 Conduct Physical Inventory Count and Adjustment}
+Responsibility: Warehouse staff; operations staff coordinate when active orders are affected.
+
+Trigger and Input: Stock receipt, physical inventory count sheet, or discovered stock discrepancy. Inputs include product code, quantity delta, reason code, and supporting voucher.
+
+Business Processing: Retrieve current on-hand stock and active reservations; compare against physical count; calculate post-adjustment stock; check invariant constraints; confirm and record stock movement along with an audit log entry.
+
+Output and Handoff: Auditable on-hand inventory update; available stock strictly equals on-hand stock minus active reservations.
+
+Issues and Controls: Isolated spreadsheets easily drift from active order reservations. Prohibit adjustments that reduce on-hand stock below active reserved quantity; discrepancies affecting reserved stock require coordinated resolution rather than unilateral deletion of customer reservations.
+
+System Mapping and Metrics: UC08; inventory and audit logs; measured by unresolved stock discrepancies and percentage of adjustments backed by vouchers.
+
+% Source PDF page 14
+\subsubsection*{NV07 Prepare and Hand Over Shipment}
+Responsibility: Operations staff in coordination with warehouse staff and shipping carriers.
+
+Trigger and Input: An order meets all fulfillment eligibility criteria. Inputs include order lines, payment status, shipping address, and active inventory reservation.
+
+Business Processing: Verify fulfillment eligibility; pick and cross-check items; pack order; generate waybill; confirm carrier handoff; convert the active reservation into an outbound stock deduction exactly once.
+
+Output and Handoff: Order transitions to handed-over status with an associated tracking number and status history; warehouse stock remains consistent with transaction records.
+
+Issues and Controls: Shipping incorrect items or handing over unpaid prepaid orders causes financial loss. Enforce state transition guards and verify line items prior to carrier handoff.
+
+System Mapping and Metrics: UC09; orders and shipments; measured by mis-shipped orders or preparation delays against recorded timestamps.
+
+\subsubsection*{NV08 Track Delivery and Notify Order Status}
+Responsibility: Customer, operations staff, and shipping carrier.
+
+Trigger and Input: Customer queries order status or a carrier delivery event arrives. Inputs include order code, tracking number, delivery outcome, and update timestamp.
+
+Business Processing: Verify customer access rights; ingest authenticated carrier events; check chronological order and idempotency; append status history; display current status and latest timestamp.
+
+Output and Handoff: Customers can track their own orders accurately; operations staff receive an actionable list of failed deliveries.
+
+Issues and Controls: Manual chat lookups frequently rely on outdated status information. Never assume an order is delivered when carrier data is missing, and prevent out-of-order historical events from reverting current order status.
+
+System Mapping and Metrics: UC05, UC09; order status history; measured by latency between source event timestamp and published status update.
+
+% Source PDF page 15
+\subsubsection*{NV09 Handle Order Cancellations and Post-Sales Exceptions}
+Responsibility: Customer submits request; operations staff review and verify.
+
+Trigger and Input: Customer changes purchasing intent or reports a transaction issue. Inputs include order code, cancellation reason, request timestamp, and current payment/shipment status.
+
+Business Processing: Verify order ownership; check whether carrier handoff has occurred; cancel eligible pre-handoff orders and release reserved stock; route paid or already shipped orders to customer support for reconciliation.
+
+Output and Handoff: Confirmed cancellation outcome or a support ticket with recorded reason and assigned owner; full order history is preserved.
+
+Issues and Controls: Duplicate cancellations can artificially inflate available stock. Release active inventory reservations at most once, and restock returned merchandise only after physical warehouse receipt and inspection.
+
+System Mapping and Metrics: UC06, UC14; orders and support tickets; measured by pending cancellation requests. Automated financial refund processing is out of scope.
+
+\subsubsection*{NV10 Manage Accounts and Access Accountability}
+Responsibility: System administrator; store manager confirms job responsibilities.
+
+Trigger and Input: Onboarding of new staff, role reassignment, or employee departure. Inputs consist of requests to grant, modify, or revoke role assignments.
+
+Business Processing: Identify job responsibilities; grant least-privilege permissions; check for segregation-of-duties conflicts; log permission changes; revoke access rights and active sessions upon role termination.
+
+Output and Handoff: Clearly defined account roles, attributable staff actions, and verifiable security audit logs.
+
+Issues and Controls: Shared accounts destroy individual accountability. Prevent catalog roles from exercising warehouse adjustment privileges, and prohibit deactivating the last active administrator account.
+
+System Mapping and Metrics: UC10; accounts, roles, audit logs; measured by the percentage of sensitive operations linked to an authenticated identity and audit trail.
+
+% Source PDF page 16
+\subsubsection*{NV11 Manage Customer Profiles and History}
+Responsibility: Operations/customer care staff; customer verifies personal details.
+
+Trigger and Input: New customer interaction or request to update contact details. Inputs include name, contact channels, address, and verification evidence, referencing existing order history.
+
+Business Processing: Search existing records prior to creation; verify identity; record or update minimum required profile fields; flag suspected duplicates for review; link orders and support tickets by customer identifier.
+
+Output and Handoff: Uniquely identified customer profile with an auditable update history, enabling continuity across support interactions.
+
+Issues and Controls: Fragmented notebooks or chat logs lead to duplicate profiles and misdirected shipments. Do not automatically merge profiles solely by name or phone number, and ensure default address updates do not overwrite historical order shipping addresses.
+
+System Mapping and Metrics: New UC13; customer profiles; measured by suspected duplicate count and percentage of verified profile updates. A full profile management module is not yet implemented in the prototype app.
+
+\subsubsection*{NV12 Receive and Process Customer Feedback}
+Responsibility: Customer submits feedback; operations staff handle intake; store manager monitors overdue tickets.
+
+Trigger and Input: Receipt of suggestions or complaints regarding products, orders, or service quality. Inputs include feedback content, contact details, related order code (if applicable), and supporting evidence.
+
+Business Processing: Assign ticket code; classify issue type; assign responsible staff and SLA deadline; verify factual basis; record resolution plan; respond to customer; close upon customer confirmation or reopen if unresolved.
+
+Output and Handoff: Support ticket progressing through New, In Progress, Pending Info, Responded, or Closed states, with all handoffs preserved in history.
+
+Issues and Controls: Private chat messages are easily forgotten or lack clear ownership. Trigger alerts for overdue tickets, and keep UC12 recommendation relevance feedback strictly separate from business support complaints.
+
+System Mapping and Metrics: New UC14; support tickets and history; measured by first-response time, overdue ticket count, and ticket reopening rate.
+
+% Source PDF page 17
+\subsubsection*{NV13 Aggregate and Utilize Management Reports}
+Responsibility: Store owner or manager; warehouse and operations staff cross-check source records.
+
+Trigger and Input: Scheduled reporting period or ad-hoc operational review. Inputs include date range, status filters, product categories, and transactional data from orders, inventory, and support tickets.
+
+Business Processing: Lock reporting period and metric definitions; filter valid records; aggregate order counts, delivered merchandise value, stock levels, and ticket metrics; reconcile with source records; export report with generation timestamp.
+
+Output and Handoff: Consistent, timestamped management reports using standardized formulas to support decision-making on merchandise assortment, operational backlogs, and service quality.
+
+Issues and controls: Summing all orders easily includes cancelled or incomplete ones; joining tables can duplicate sales figures. Separate the order-count metric from the line-item total, and explicitly display the denominator for ratios.
+
+System mapping and measurement: New UC15; read-only aggregated data; measure the reconciliation accuracy between reports and source datasets, without assuming it acts as an accounting report.
+
+\subsubsection*{NV14 Managing Recommendations and Personalization Preferences}
+Responsibility: Customers; the catalog team maintains attribute quality.
+
+Trigger and inputs: A customer explores alternative options or modifies data usage permissions. Inputs include context, purchase constraints, and permitted session signals.
+
+Business processing: Select eligible candidates; rank items; explain recommendations; receive 'not interested' feedback; apply personalization opt-out or delete session profiles upon request.
+
+Outputs and handoffs: A list of relevant recommendations and enforced privacy preferences, without automatically executing transactions.
+
+Issues and controls: Sparse data or insufficient permissions can easily lead to flawed inferences. Use context when no profile exists, do not relax price or stock constraints, and separate simulated data from production data.
+
+System mapping and measurement: UC11, UC12; session events and profiles; evaluate quality only with clearly stated datasets, data splits, and denominators.
+
+% Source PDF page 18
+\subsection{As-Is Process and Areas for Improvement}\label{sec-1-1-6}
+In the assumed as-is state, information on customer demand, stock, and processing status is fragmented across customer conversations, the catalog, and internal tracking sheets. Sales staff query the warehouse and then forward selections to operations; without a shared reference code, customers must ask repeatedly and staff must reconcile records manually. The proposed process retains consistent product codes, customer codes, order codes, and ticket codes to connect handoffs.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-1-1.png}
+\caption{As-is swimlane diagram for consultation and purchase request intake}\label{fig-1-1}
+\end{figure}
+% Source PDF page 19
+\FloatBarrier
+\section{Stakeholder Analysis}\label{sec-1-2}
+\subsection{Stakeholder Classification and Responsibilities}\label{sec-1-2-1}
+A stakeholder is an individual or organization with a vested interest that provides information, receives information, or is affected by the system. An actor is a role that directly interacts with the software. The two concepts may overlap but are not identical: the store owner may care about operational performance without having direct tasks within the scope of this version [2, pp. 14-16].
+
+\begin{table}[!htbp]
+\centering
+\caption{Classification and responsibilities of stakeholders}\label{tab-1-1}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-1-1.pdf}
+\end{table}
+\subsubsection*{Roles within the Same Organization}
+One person may simultaneously manage the catalog and assist with sales in a small store, but permissions must be separated by task. Consultation privileges do not automatically include changing prices, adjusting stock, or assigning account roles. Defining distinct roles ensures that the system model preserves accountability even when staffing structures change.
+
+The sales team helps validate content and customer-facing notifications. The warehouse confirms supply conditions; operations confirm statuses and exceptions. The store owner decides project priorities. Merchandise suppliers serve as sources of business information but do not yet have a direct software integration; in this version, the catalog manager receives and publishes that information.
+
+\subsubsection*{Scope of Analysis Participation}
+Lecture materials, sample datasets, and course scenarios serve as the available sources. Interviewing customers and staff is a proposed activity for actual enterprise deployment. This thesis does not fabricate survey respondent counts, satisfaction rates, or staff quotes without evidence. The actor catalog in Section 2.3 selects the roles that directly participate in the use cases of the target system.
+
+% Source PDF page 20
+\subsection{Stakeholder Map}\label{sec-1-2-2}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-1-2.png}
+\caption{Stakeholder map showing internal and external groups}\label{fig-1-2}
+\end{figure}
+The map places the e-commerce system at the center. The Internal stakeholder group includes Catalog and Administration, Sales and Operations, Warehouse Staff, and Store Owner. The External stakeholder group includes Customers, Merchandise Suppliers, Payment Providers, and Shipping Carriers. Connecting lines indicate relationships with the system rather than control flow or execution sequence.
+
+\subsubsection*{Explanation of Diagram Groups}
+"Catalog and Administration" groups two responsibilities together in the stakeholder map. When modeling actors, these two roles are separated into Catalog Staff and Administrator. "Sales and Operations" reflects customer support and order fulfillment activities; the actor executing order processing use cases is termed Operations Staff. The grouping on the map does not replace the actor catalog in CHAPTER 2.
+
+\subsubsection*{Relationship to Scope Decisions}
+Merchandise suppliers remain stakeholders without direct system integration. The store owner or manager becomes actor A08 when using UC15 to view reports and monitoring overdue tickets in UC14. A stakeholder becomes an actor when holding specific interactions within the software boundary.
+
+% Source PDF page 21
+\subsection{Information Needs and Conflicts of Interest}\label{sec-1-2-3}
+Stakeholder analysis must clarify goals and required information rather than merely listing names. Customers need understandable prices, attributes, and statuses; the warehouse needs available quantities; operations need evidence for order processing; the catalog manager needs data publication rules. The following table links each group to expected outcomes and validation responsibilities.
+
+\begin{table}[!htbp]
+\centering
+\caption{Stakeholder information needs}\label{tab-1-2}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-1-2.pdf}
+\end{table}
+\subsubsection*{Conflict between Speed and Accuracy}
+Customers expect fast results, but stock availability must be re-verified upon purchase confirmation. Search speed does not guarantee that an item remains in stock. Requirements must distinguish displayed information from supply conditions at the moment of order creation. If stock changes, the customer is notified of the affected line item and can adjust their selection.
+
+\subsubsection*{Conflict between Support and Information Protection}
+Staff need sufficient data to handle their tasks without having unrestricted access to all customer information. Customers may only view their own orders; staff update records within their authorized scope. Audit logs require processing evidence but should avoid storing unnecessary full images, voice recordings, or raw payment data. Information protection is a condition of the business flow, not merely a standalone feature.
+
+\subsubsection*{Reconciling Information Needs}
+The warehouse and operations teams must align on how quantities are reserved, released, and adjusted. Customers and sales staff must share a consistent interpretation of prices and filters. The store owner approves priority levels after evaluating deployment constraints. The findings of this section serve as inputs for defining user requirements UR in Section 2.1; every requirement must have a traceable source and a designated validator.
+
+% Source PDF page 22
+\FloatBarrier
+\section{Business Information Analysis}\label{sec-1-3}
+\subsection{Input Information, Generated Information, and Stored Information}\label{sec-1-3-1}
+Lecture 01 requires identifying product, customer, order, and payment information before selecting storage mechanisms [1, p. 21]. For a multimodal search topic, query contents and reference images must also be examined. Each information group has a distinct source, usage purpose, and lifecycle.
+
+\begin{table}[!htbp]
+\centering
+\caption{Classification of business information}\label{tab-1-3}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-1-3.pdf}
+\end{table}
+\subsubsection*{Information Sources and Usage Rights}
+Customers provide their purchase intent and delivery details; the catalog provides published product data; the warehouse provides supply status. Payment gateways and shipping carriers return external statuses. Self-selected customer statuses or unverified notifications are not treated as proof of payment or delivery.
+
+\subsubsection*{Distinguishing Business Information from Representation}
+A query image is a business input; numerical vectors, indexes, or similarity algorithms are processing details analyzed in the AI and design chapters. The information catalog here does not yet dictate database tables or column types. Separating these two levels prevents requirements from becoming coupled to how the prototype currently stores JSON.
+
+Long-term data retention must serve a clear purpose. Images and voice inputs may only be needed within a single session; if retained for search evaluation, permissions, retention periods, and quality verification procedures must be defined. Because the sample dataset lacks real interaction history, it does not yet prove the effectiveness of behavior-based personalization.
+
+% Source PDF page 23
+\subsection{Information Catalog and Data Stewardship}\label{sec-1-3-2}
+The information catalog defines the content to be managed, its source, and the responsible role. Information is described in terms of business meaning without premature commitment to storage structures. Data lacking an assigned steward can become obsolete even if the search software functions normally.
+
+\begin{table}[!htbp]
+\centering
+\caption{Information catalog and data responsibilities}\label{tab-1-4}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-1-4.pdf}
+\end{table}
+\subsubsection*{Coordination Across Data Groups}
+Product data and supply availability support search, selection, and purchase validation. The cart holds purchase intent; the order records the confirmed transaction outcome. Payment and delivery link to the order via reference identifiers for reconciliation. Customer information used for transactions must be restricted to necessary purposes.
+
+\subsubsection*{Pre-Publication Verification Responsibilities}
+The catalog manager verifies codes, names, descriptions, images, and prices. Warehouse staff verify quantities and adjustment justifications. Operations staff reconcile payment and delivery statuses. Although some information may originate from external partners, the store must still define who verifies and uses that information within its internal processes.
+
+Product and order data from the A6 V02 prototype supported earlier experiments [6]. The MOSA implementation in CHAPTER 5 adds cart management, order creation, and stock reservation. Full authentication accounts, external payment and shipping integrations, and customer, feedback, and reporting modules still require development according to the target system specification.
+
+% Source PDF page 24
+\subsection{Data Quality, Lifecycle, and Information Preservation}\label{sec-1-3-3}
+Product names and descriptions need consistent naming conventions so that search results remain meaningful. Images must be linked to the correct product code and accurately depict the item sold; mismatched images can cause visual search to return misleading results. Brand, category, color, and price must be sufficiently clear to validate filters. Stock availability requires an authoritative update source and must be re-confirmed at checkout.
+
+\subsubsection*{Identification and Integrity}
+Each product, customer, and order requires a distinct identifier, as identical names do not imply the same entity. Order line items must specify the product, quantity, and transaction unit price. Purchase quantities must be positive integers; a confirmed order contains at least one line item. Discontinuing a product must not erase historical orders. These constraints are formalized as business rules BR in CHAPTER 2.
+
+\subsubsection*{Current Prices and Historical Prices}
+Catalog prices apply to new transactions; line-item prices explain the monetary total of confirmed transactions. When a product price changes, historical orders are not recalculated at the new price. Similarly, updating a customer's current address does not overwrite the locked delivery address of a confirmed order. Preserving accurate historical snapshots enables reconciliation when inquiries or discrepancies arise [4, pp. 8-9].
+
+\subsubsection*{Physical Quantity and Available Quantity}
+Stock physically present in the warehouse may already be reserved for incomplete orders. Consequently, physical quantity differs from available quantity. Adding an item to the cart does not create a reservation; only the checkout step verifies and records reservation conditions according to policy. When an order is cancelled or validly expires, the reserved stock must be released exactly once. The implementation mechanism belongs to the design chapter.
+
+\subsubsection*{Data Lifecycle and Protection}
+Orders and transactions require historical retention for auditing; search queries and uploaded images may only be needed short-term. Viewing permissions must follow ownership and role assignments rather than mere knowledge of an identifier. Audit logs record the actor, timestamp, and justification; backups must be tested for restoration. Data quality must be maintained throughout the entire process rather than checked at a single input screen.
+
+% Source PDF page 25
+\FloatBarrier
+\section{Analysis of Current Problems}\label{sec-1-4}
+\subsection{Problem Identification in the Case Study}\label{sec-1-4-1}
+Problems are identified from customer purchasing needs and information maintenance responsibilities. These represent hypotheses within the research model; enterprise surveys are required to confirm their frequency and impact. The prototype provides evidence of certain search limitations but does not provide financial loss figures or real customer behavioral metrics.
+
+\begin{table}[!htbp]
+\centering
+\caption{Catalog of current problems}\label{tab-1-5}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-1-5.pdf}
+\end{table}
+\subsubsection*{Distinguishing Symptom Types}
+Zero results may stem from the query, underlying data, active filters, or processing errors. Customers need to know whether the system is rejecting invalid input, finding no matching products, or temporarily failing to access the catalog. A generic "out of stock" message for all cases can mislead users regarding supply availability.
+
+The query "trainers" and the misspelled query "shooes" yielded zero results in the prototype's saved evaluation set [6]. These two cases illustrate vocabulary mismatch rather than proving failure rates beyond the sample dataset. Response requirements and alternative expression handling must be defined before selecting an AI solution.
+
+\subsubsection*{Evidence for Problem Validation}
+During subsequent field studies, analysts should examine common customer queries, catalog templates, stock update intervals, and status inquiry logs. Interviews should focus on unfulfilled goals, exceptions, and information sources. Analysts should avoid starting by asking users which specific technology they want, as doing so easily turns a preconceived solution into an unsubstantiated requirement [1, pp. 7-9].
+
+% Source PDF page 26
+\subsection{Cause and Effect Analysis}\label{sec-1-4-2}
+A single problem may have multiple causes, and a single cause may affect multiple processes. Analysis must articulate the causal mechanisms before translating them into requirements. The table below describes the causes to be verified and their potential impacts, without assigning severity scores in the absence of operational data.
+
+\begin{table}[!htbp]
+\centering
+\caption{Causes and effects of identified problems}\label{tab-1-6}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-1-6.pdf}
+\end{table}
+\subsubsection*{Causes Related to Input and Data}
+Shoppers may use everyday terms that differ from catalog titles or may not know exact keywords. Descriptions missing attributes and images linked to wrong product codes reduce matching accuracy. Ambiguously defined filters cause users to receive items outside their budget. These causes must be distinguished; adding visual search cannot fix mislabeled product images.
+
+\subsubsection*{Causes Related to Process}
+Inconsistent timing for price locking, stock verification, and inventory reservation can create discrepancies at checkout. If transaction notifications or delivery statuses arrive repeatedly, lacking reconciliation rules can cause the same event to be recorded multiple times. Missing transition justifications leave customers viewing statuses that do not reflect actual order progress.
+
+\subsubsection*{Causes Related to Responsibility and Permissions}
+Multiple staff updating records without shared standards can lead to inconsistent data. Support staff granted overly broad permissions may view information unnecessary for their tasks. Knowing an order code does not entitle a user to read that order. Resolving these issues requires both organizational rules and software enforcement.
+
+The outcome of this analysis is the need to validate inputs clearly, publish filter semantics, standardize catalog data, re-verify supply at checkout, and protect information by ownership. The problem tree in the next section synthesizes these relationships; the corresponding needs are translated into UR and FR in CHAPTER 2.
+
+% Source PDF page 27
+\subsection{Problem Tree and Causal Relationships}\label{sec-1-4-3}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-1-3.png}
+\caption{Problem tree for product search and purchasing}\label{fig-1-3}
+\end{figure}
+The tree places the core problem "Customers struggle to find the right items and complete purchases with reliable information" at the center. The lower layer presents root cause groups; the upper layer presents resulting effects. Arrows point from causes to the central problem, and then to effects. This represents causal relationships in the analytical model, not software execution flow.
+
+\subsubsection*{Query and Filter Branch}
+P01 and P02 relate to restricted vocabulary and unclear purchase constraints. Consequently, customers must try multiple search phrasings, inspect numerous items, or request manual assistance. The corresponding needs are multimodal query expression, well- defined filters, and clear feedback when no results match. Search quality must be evaluated against a benchmark task set with explicit criteria.
+
+\subsubsection*{Catalog and Inventory Branch}
+P03 and P06 relate to unstandardized catalog data and asynchronous inventory updates. Search results may match by name while failing to reflect current selling conditions. The corresponding needs are clear update stewardship, pre-publication checks, and supply re- verification at order placement. Stale information from the search screen must not be used to guarantee order fulfillment.
+
+\subsubsection*{Status and Permission Branch}
+P04 and P05 relate to fragmented status tracking and undefined access boundaries. The resulting effects are reduced trust and personal data exposure risks. Customers need to read their own orders and see when statuses were recorded; operations staff need evidence for updates; administrators need role-based access control. The tree structure helps trace requirements back to the original problems [1, pp. 22-24; 7].
+
+% Source PDF page 28
+\FloatBarrier
+\section{Proposed Information System}\label{sec-1-5}
+\subsection{Business Goals of the Proposed System}\label{sec-1-5-1}
+The target system organizes shared information for product search, selection, and order fulfillment. The goal is not merely adding an image input channel, but enabling customers to complete purchasing tasks based on clear prices, supply data, and order statuses. The goals below represent target directions for evaluation rather than proven business returns.
+
+\begin{table}[!htbp]
+\centering
+\caption{Business goals of the proposed system}\label{tab-1-7}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-1-7.pdf}
+\end{table}
+\subsubsection*{Improving the Selection Journey}
+Customers can search via text, voice, image, or a combination, apply purchase constraints, and open product details. Invalid inputs must be distinguished from empty result sets. Users can continue with alternative modalities when image or audio inputs are unusable. Search results do not automatically create carts or orders; the purchasing decision remains with the customer.
+
+\subsubsection*{Improving Transaction Execution}
+The system re-verifies price and supply, preserves historical order prices, accepts verified payment outcomes, and displays statuses strictly to authorized owners. Warehouse and operations staff follow rules for verification, reconciliation, and logging reasons when making changes. An ambiguous transaction notification is not treated as paid; an outdated delivery update must not roll back order status.
+
+\subsubsection*{Conditions for Evaluating Success}
+Technical goals require controlled test conditions, whereas business goals require post- deployment operational data. Results on the small dataset of the legacy prototype do not prove revenue growth or cost reduction at MOSA. Supplemental criteria BG07-BG09 for customer management, feedback, and reporting are specified in Section 1.7.
+
+% Source PDF page 29
+\subsection{System Boundary and Context Diagram}\label{sec-1-5-2}
+The MOSA system resides within a boundary encompassing search, cart, orders, catalog, inventory, customer profiles, feedback tickets, reporting, and access control. Outside the boundary lie user roles, payment gateways, and shipping carriers. Merchandise suppliers provide information to staff offline without direct system integration within the current research scope.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-1-4.png}
+\caption{System context diagram for MOSA with extended scope}\label{fig-1-4}
+\end{figure}
+% Source PDF page 30
+\subsection{Information Flows and Development Conditions}\label{sec-1-5-3}
+Flows on the context diagram must have clear semantics and verification sources. Queries express search intent; transaction requests express the order and payable amount; payment results and delivery statuses serve as external partner evidence. An inbound flow does not automatically become valid data without validation checks.
+
+\begin{table}[!htbp]
+\centering
+\caption{Information flows across the system boundary}\label{tab-1-8}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-1-8.pdf}
+\end{table}
+\subsubsection*{Conditions for Further Elicitation and Validation}
+When conducting enterprise field studies, analysts must interview customers, sales, warehouse, and operations staff; observe handoff points; and inspect catalog templates, order forms, and inventory adjustment logs. Each need must identify the actor, scenario, and expected outcome. Because this thesis does not yet include field survey results, these activities constitute the pre-deployment validation plan.
+
+Decisions still requiring alignment include reservation expiration windows, handling of late transaction callbacks, staff permission tiers, and quality targets under specific workloads. Empirical data is not yet available to calculate payback periods or claim cost reductions. Cost estimation categories include software development, image storage, partner services, operations, and maintenance.
+
+\subsection{Summary of Baseline Requirement Definition}\label{sec-1-5-4}
+The baseline section defines the store model, stakeholders, business information, problems P01-P06, and business goals BG01-BG05. Section 1.6 adds P07 and BG06 for product discovery; Section 1.7 adds P08-P10 and BG07-BG09 for customer management, feedback, and reporting. The traceability chain is further detailed through FR and UC in CHAPTER 2.
+
+% Source PDF page 31
+\FloatBarrier
+\section{Extended Product Discovery Scope in V2}\label{sec-1-6}
+Search supports explicitly stated needs, but a customer viewing a product may also want to compare alternatives without knowing exact keywords. V2 introduces P07: lack of support for discovering relevant products beyond active queries. This represents a hypothesis requiring survey validation rather than a conclusion from enterprise observation. The current sample dataset does not record view or click behavior [5, pp. 6-8].
+
+\begin{table}[!htbp]
+\centering
+\caption{Supplemental business scope in V2}\label{tab-1-9}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-1-9.pdf}
+\end{table}
+\subsubsection*{Supplemental Data and Responsibilities}
+A01 represents the customer; A02 is responsible for catalog attributes; A05 manages role- based permissions. The Recommender is an internal system component, not an actor. The extended scope in Section 1.7 adds manager actor A08 to view reports and monitor feedback, without introducing an actor for AI.
+
+The stakeholder map continues to encompass the store owner alongside internal and external parties. The context diagram in Figure~\ref{fig-1-4} must additionally depict reporting flows for A08 and profile and feedback flows for A04. Customer flows also include requesting recommendations, managing session profile consent, and submitting recommendation feedback.
+
+CHAPTER 3 provides survey instruments and sample data analysis. The prioritized approach is content-based and session-based recommendation; demand forecasting remains outside V2 scope due to the lack of sufficiently long historical time series. Sections 2.7-2.8 specify the supplemental requirements while preserving existing requirement identifiers for traceability.
+
+% Source PDF page 32
+\FloatBarrier
+\section{Extended Customer Management, Feedback, and Reporting}\label{sec-1-7}
+The three business activities NV11-NV13 must be represented by dedicated user needs and business goals. Saving a name and address inside an order does not replace customer profile management; a recommendation feedback button does not replace a complaint resolution workflow; the mere existence of order records does not equate to management reporting.
+
+\begin{table}[!htbp]
+\centering
+\caption{Traceability of three supplemental business needs}\label{tab-1-10}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-1-10.pdf}
+\end{table}
+\subsubsection*{Proposed Evaluation Criteria}
+BG07: every profile modification in the test suite records the actor, timestamp, and justification; updating a profile does not alter confirmed orders. BG08: every valid feedback ticket has an identifier, status, assignee, and audit history; overdue tickets appear in the monitoring list. BG09: identical filter parameters and cutoff timestamps yield identical results across the screen, exported file, and source records. These serve as target acceptance criteria rather than measured production outcomes.
+
+\subsubsection*{Supplemental Information Responsibilities}
+A04 is responsible for customer profiles and feedback tickets; A08 is the store owner or manager who directly views reports, monitors overdue items, and decides policy. Merchandise suppliers remain stakeholders without a direct interface. Profile data must not be publicly exposed; reports default to aggregated figures, and contact fields are exported only when justified by purpose and authorization.
+
+\subsubsection*{Supplemental Post-Purchase Product Review Process}
+NV15 Post-Purchase Product Review: a customer who has received their order submits a rating and review comment for a product within that order. The system verifies order ownership and delivered status, saves the review, publishes valid content, and updates the average rating. Operations staff moderate flagged content according to their permissions and log the reason; feedback requiring transaction resolution is routed to UC14.
+
+UR12 Customers need to share experiences regarding purchased products and view public reviews during selection. FR24 The system allows creating or editing valid reviews, displays
+% Source PDF page 33
+published comments, and calculates the average rating from currently published reviews. UC16 specifies the goal of submitting and updating reviews; UC02 handles viewing product reviews.
+
+BR16 Each customer-product pair has at most one active review, which the customer may edit. Ratings are integers from 1 to 5. Only customers with at least one delivered line item for that product may submit a review. Editing or hiding a review must recalculate aggregate metrics and record an audit log entry. This represents a proposed policy for MOSA rather than a confirmed implemented feature.
+
+% Source PDF page 34
+\subsection{Reporting Rules and Extended Boundaries}\label{sec-1-7-1}
+Reports count orders by creation date and selected status. Delivered merchandise value is the sum of quantity \ensuremath{\times} unitPriceAtConfirmation across line items belonging to orders in delivered status, bucketed by delivery timestamp; this metric must not be labeled as profit or accounting revenue. Shipping fees are presented separately when applicable. Cancelled and undelivered orders are excluded from delivered merchandise value. If actual cash collected is required, it must be derived from verified payment or settlement records rather than inferred from delivery status.
+
+Physical stock, reserved stock, and available stock represent point-in-time figures at the cutoff timestamp, never summed across multiple inventory snapshots within a period. New feedback tickets are counted by intake date; the closure rate equals the number of tickets in that cohort closed by the cutoff timestamp divided by the cohort total. When the denominator is 0, the system displays undefined. First response time is calculated as first response timestamp minus intake timestamp; unanswered tickets are listed separately.
+
+Reporting uses half-open periods [start, end) in Asia/Ho\_Chi\_Minh time. Joins must not multiply totals; order counts use distinct identifiers. Screens and exports apply identical filters and cutoff times.
+

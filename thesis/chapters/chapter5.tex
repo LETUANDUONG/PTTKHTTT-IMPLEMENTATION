@@ -1,0 +1,135 @@
+\chapter{Implementation and Verification}\label{chap-5}
+\section{Demonstration Scope and Architecture}
+The recovered implementation repository is \url{https://github.com/LETUANDUONG/PTTKHTTT-IMPLEMENTATION}. The starting revision is \texttt{dfda6b4}. This chapter describes the revised academic demonstration rather than claiming that all target use cases UC01--UC16 are complete. The selected workflow connects text, voice, and image-color search to cart management, checkout, inventory reservation, order lookup, and a content-based recommendation baseline with optional session personalization.
+
+Flask routes form the presentation boundary; application services orchestrate ranking and checkout; domain commands validate transaction inputs; infrastructure repositories execute parameterized SQL Server statements. The recommendation component reads the published catalog and cannot place orders or change stock.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=10mm,box/.style={draw=ink,rounded corners=2pt,align=center,text width=11cm,minimum height=13mm,font=\small},>=Latex]
+\node[box,fill=ink!5] (ui) {Browser presentation\\Search forms, voice confirmation, cart, recommendations, privacy controls};
+\node[box,below=of ui] (api) {Flask API boundary\\Request validation, signed guest session, JSON responses};
+\node[box,below=of api] (svc) {Application and domain\\SearchOrchestrator, CheckoutService, ReservationLifecycleService, RecommendationService};
+\node[box,below=of svc] (db) {Infrastructure\\ProductRepository, SQL Server unit of work, inventory reservation store};
+\draw[->] (ui)--(api);\draw[->] (api)--(svc);\draw[->] (svc)--(db);
+\end{tikzpicture}
+\caption[Architecture of the runnable demonstration]{Architecture of the runnable demonstration. The optional behavioral profile is held in a signed browser session cookie; transactional data remains in SQL Server.}
+\label{fig-runtime-architecture}
+\end{figure}
+
+\begin{table}[htbp]\centering\small
+\caption{Implemented components and evidence boundaries}\label{tab-current-scope}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}YY@{}}\toprule
+Function & Current behavior & Verification boundary\\\midrule
+Text search & Vietnamese normalization and weighted keyword ranking. & Automated normalization and input-validation checks.\\
+Voice search & Browser transcript can be edited and confirmed before search. & UI logic implemented; microphone recognition requires a compatible browser and permission.\\
+Image search & Dominant-color extraction with optional text input. & Color similarity; no semantic object recognition claim.\\
+Checkout & Price re-check, atomic reservation, snapshot prices and request idempotency. & Unit/API tests; SQL Server concurrency must be verified separately.\\
+Recommendations & TF-IDF content ranking, context, consented session interactions, dismiss and fallback. & Deterministic eligibility and privacy tests; no measured relevance improvement.\\
+Operations & Guest order lookup and request-triggered reservation expiry. & Full cancellation, shipment, payment callbacks and staff workflows remain outside the demo.\\\bottomrule
+\end{tabularx}\end{table}
+
+\FloatBarrier
+\section{Environment, Source Organization and Data}
+The application depends on Python, Flask, Pillow, pyodbc, and SQL Server. Docker Compose defines a database service, a one-off initializer, and a web service running Gunicorn. The database schema and illustrative seed data are version-controlled; runtime databases and secrets are local to each machine. The original seed scripts describe 101 product records, including 89 active products. Those counts are a property of the supplied seed, not a fresh database inspection in this revision.
+
+\begin{code}
+app.py                         # HTTP boundary and session preferences
+src/domain/                    # Product and checkout commands/errors
+src/application/search.py      # Text and image-color search
+src/application/checkout.py    # Atomic order orchestration
+src/application/recommendations.py
+src/infrastructure/            # SQL Server repositories and transactions
+templates/ and static/         # Browser interface
+database/docker/               # Schema and reproducible seed
+tests/                         # Unit and Flask API tests
+thesis/                        # Editable LaTeX and recovered assets
+.github/workflows/checks.yml   # Code checks and thesis compilation
+\end{code}
+
+The runtime schema contains Products, SearchEvents, ExternalProductStaging, Customers, InventoryBalances, Orders, OrderLines, StockReservations, and AuditLogs. It is distinct from the 21-table target design discussed in Chapter~\ref{chap-4}. Recommendation history is not represented as new SQL tables in this demo; it is intentionally bounded to the current signed-cookie profile.
+
+\section{Text, Voice and Image Search}
+\subsection{Vietnamese Text Normalization}
+The search pipeline lowercases text, decomposes Unicode accents, maps Vietnamese crossed d to ASCII d, and removes non-alphanumeric separators. The explicit crossed-d mapping is necessary because Unicode decomposition alone does not perform that transliteration. The same normalization is used for the query and product metadata.
+
+Ranking prioritizes phrase matches in the product name, phrase matches in descriptive metadata, and individual token matches. In-stock products receive a small preference and out-of-stock matches are penalized. The score is a deterministic rule score; it is not a calibrated probability or a demonstrated accuracy measure. Unsupported search modes, non-object JSON payloads, and non-text queries now return a client error before ranking.
+
+\subsection{Voice Transcript Confirmation}
+The browser uses the Web Speech API with the Vietnamese locale. After a final transcript arrives, the interface fills an editable search field. A separate submit action confirms the text before invoking the voice search endpoint, reusing the normal text-ranking pipeline. Users may also type directly in that field. Browser support and recognition services vary; this project does not supply an offline speech model [13].
+
+\subsection{Image-Color Search}
+Pillow decodes the uploaded JPG, PNG, or WebP image, applies orientation metadata, reduces it to a thumbnail, and computes a color label from a fixed palette. The request can combine that color with optional text and a category. The upload limit is 8 MB. This mechanism finds color similarity and does not identify an exact product, object category, or visual embedding. A labeled image-query set would be required to evaluate whether this approximation helps shoppers.
+
+\section{Shopping Cart and Transactional Checkout}
+The browser stores cart lines in localStorage and permits quantity changes and removal. Adding an item does not reserve stock. During checkout, the backend validates the command, merges repeated product lines, reads current catalog prices, checks stock, and records an order within a SQL Server unit of work.
+
+The pair of guest customer identifier and request identifier defines a retry key. An identical retry returns the existing order; reuse with a different normalized payload is rejected. Current prices must equal customer-confirmed prices. Order lines store snapshot prices, so later catalog edits do not rewrite transaction history. Conditional reservation updates and transaction rollback prevent a failure on one line from leaving earlier lines reserved.
+
+COD orders are created as CONFIRMED with payment status UNPAID. Prepaid orders remain PENDING\_PAYMENT with payment status PENDING; the demonstration does not process a real payment. Pending prepaid reservations expire after 15 minutes when the request-triggered maintenance service runs. Expiration is not guaranteed to occur at the deadline when there are no incoming requests. A background scheduler and integration tests are future work.
+
+Order lookup uses the customer identifier in the signed session instead of trusting a customer identifier in request JSON. This isolates guest sessions under the tested API conditions; it does not supply registered accounts or staff authorization. Cart content, guest identity, and runtime database changes do not automatically follow a Git pull to another device.
+
+\section{Content-Based and Session-Based Recommendations}
+\subsection{Representation and Ranking}
+The recommendation service builds a term-frequency dictionary from product names, category, brand, color, and descriptions. Category and color appear twice to give them additional weight. With $N$ catalog documents, document frequency $df(t)$, and term count $f(t,d)$, the unnormalized component is
+\[
+w(t,d)=(1+\log f(t,d))\left(1+\log\frac{1+N}{1+df(t)}\right),\qquad f(t,d)>0.
+\]
+Each vector is normalized to unit length. This follows a conventional smoothed TF-IDF weighting with sublinear term frequency [9], implemented with Python's standard library rather than adding a model-download dependency.
+
+The profile combines the current product vector with weight 3, permitted view signals with weight 1, and permitted cart signals with weight 2. Candidate scores are cosine similarities to the normalized profile. These weights are transparent prototype choices, not learned or validated parameters. Explicit context is usable even when personalization is off; behavioral history is used only after opt-in.
+
+The candidate set is restricted to active products provided by the repository with positive available stock and non-negative prices. The current context product and dismissed product identifiers are excluded. Results contain at most six unique products and a plain-language explanation. There is no budget parser or semantic image encoder in this baseline; those target requirements must not be described as implemented.
+
+\subsection{Consent, Retention and Feedback}
+Personalization is off by default. Enabling it starts a fresh profile. The service accepts view and cart signals with server-generated timestamps; only signals from the preceding 30 minutes and no later than the request time are eligible. The stored sequence is limited to 20 interactions. Dismiss feedback excludes the item from the current profile, with a maximum of 20 stored identifiers. Disabling personalization clears both histories, and re-enabling starts empty.
+
+Flask's default session is a signed cookie [14]. It prevents undetected modification when the secret remains private, but its contents are readable by the client. No contact details, audio, or uploaded images are placed in the recommendation profile. This cookie implementation is appropriate for a small demonstration, not central consent enforcement across devices or concurrent browser tabs. A previously issued cookie can be replayed, and overlapping requests can overwrite session updates. A production system needs server-side session versioning and revocation checks to meet the stronger concurrent-deletion contracts in Chapters 2--4.
+
+\subsection{Cold Start, Deadline and Failure Behavior}
+Without valid context or permitted history, the service returns an in-stock catalog fallback ordered by available stock, then price and identifier. If a ranking-loop time check exceeds the 500 ms computational budget, the same eligibility-filtered fallback is used. This is a cooperative check, not a strict end-to-end deadline: catalog retrieval, vector construction, network transport, and browser rendering are outside that timer guarantee. No latency service-level objective is claimed from this implementation.
+
+If recommendation loading fails, the recommendation section displays an unavailable message while the core search and checkout interface remains usable. The UI ignores stale recommendation responses after a newer request. An impression is not treated as a view signal; only explicit interactions feed the session profile. A full exposure/click experiment log has not been implemented, so offline CTR or conversion claims would be unsupported.
+
+\section{API Contracts}
+\begin{longtable}{@{}p{.43\linewidth}p{.52\linewidth}@{}}
+\caption{Principal API boundaries in the revised demonstration}\\\toprule
+Endpoint & Responsibility\\\midrule\endfirsthead
+\toprule Endpoint & Responsibility\\\midrule\endhead
+\texttt{POST /api/search/text} & Validate and rank a text query.\\
+\texttt{POST /api/search/voice} & Rank a transcript confirmed by the user.\\
+\texttt{POST /api/search/image} & Decode an image and rank using color and optional text.\\
+\texttt{POST /api/checkout} & Validate and atomically create or replay an order.\\
+\texttt{GET /api/orders/<id>} & Return an order only for the active guest identity.\\
+\texttt{GET /api/recommendations} & Return context/session suggestions or a fallback.\\
+\texttt{GET/POST /api/session/preferences} & Read or change opt-in status; changes clear history.\\
+\texttt{POST /api/session/events} & Record a validated view, cart or dismiss interaction when permitted.\\\bottomrule
+\end{longtable}
+
+\section{Automated Verification and Limits}
+On 14 December 2026, the recovered baseline suite passed 12 of 12 tests. After the revision, the suite contains 21 test methods and passes 21 of 21 tests with zero failures. Tests run using Python 3.12, Flask 3.1.2, Pillow 11.3.0, and pyodbc 5.2.0. The execution output is included in \texttt{evidence/unit-tests.txt} in the repository.
+
+\begin{table}[htbp]\centering\small
+\caption{Re-executed verification groups}\label{tab-current-tests}
+\begin{tabularx}{\linewidth}{@{}p{.27\linewidth}rY@{}}\toprule
+Group & Cases & Conditions checked\\\midrule
+Checkout service & 8 & Valid quantities, COD/prepaid status, duplicate-line normalization, price snapshot, rollback and retry idempotency.\\
+Checkout API & 3 & Signed guest identity, invalid payment method and boolean quantity rejection.\\
+Reservation service & 1 & Application clock is passed to expiration maintenance.\\
+Search & 3 & Crossed-d normalization, invalid search mode and malformed query payloads.\\
+Recommendations & 6 & Similarity order, hard eligibility, dismissal, fallback, consent isolation, clearing, retention, future-signal exclusion and input validation.\\\midrule
+Total & 21 & All pass under unit/API test conditions.\\\bottomrule
+\end{tabularx}\end{table}
+
+Database access is mocked in the API tests. The Docker engine was not running during this revision, so SQL Server initialization, concurrent stock contention, database recovery, browser microphone recognition, and real end-to-end transactions were not re-executed. Historical SQL Server results described in the original manuscript remain historical claims, not fresh evidence. A deployment should re-run those checks before relying on transaction behavior in a live environment.
+
+Recommendation tests establish deterministic behavior under controlled examples. They do not establish Precision@K, Recall@K, ranking quality, conversion lift, or user satisfaction. The synthetic scenarios in Chapter 3 and the stationary catalog used here are different evidence sets. A future evaluation must define query/session labels, a point-in-time split, a baseline, sample sizes, and denominators before reporting metrics.
+
+\FloatBarrier
+\section{Reproducible Work Between PC and Laptop}
+The repository now contains application source, schema and seed scripts, tests, the LaTeX manuscript, and a GitHub Actions workflow. The workflow runs Python tests and compiles the thesis to a downloadable PDF artifact. This file describes configured checks; a local pass does not imply that a remote workflow has already completed.
+
+Each device clones the same repository and maintains its own \texttt{.env.docker} and Docker volume. Before editing, pull the current branch. After a coherent change, run tests, commit the source, and push it. On the second machine, pull before continuing. Secret files, compiled LaTeX auxiliaries, and runtime databases are excluded from version control. Shared production data would require a separate managed database or an explicit backup/restore workflow; Git synchronizes source files.
+
+The Flask and SQL Server application runs through Docker rather than GitHub Pages. GitHub Pages serves static files [15]; it cannot host this application's Python backend or database. GitHub serves as the collaboration, source-history, and build-artifact location for this demonstration.

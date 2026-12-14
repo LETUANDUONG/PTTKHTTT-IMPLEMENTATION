@@ -1,5 +1,6 @@
 import os
 import uuid
+import time
 from pathlib import Path
 
 from flask import Flask, jsonify, render_template, request, session
@@ -9,6 +10,7 @@ from werkzeug.exceptions import HTTPException
 from src.application.checkout import CheckoutService
 from src.application.reservations import ReservationLifecycleService
 from src.application.search import DominantColorImageEncoder, RankingService, SearchOrchestrator
+from src.application.recommendations import RecommendationService
 from src.domain.checkout import (
     CheckoutLineCommand,
     CheckoutNotFoundError,
@@ -50,6 +52,61 @@ order_queries = OrderQueryRepository(connection_factory)
 reservation_lifecycle = ReservationLifecycleService(
     SqlServerReservationMaintenance(connection_factory)
 )
+recommendation_service = RecommendationService()
+
+
+@app.route("/api/session/preferences", methods=["GET", "POST"])
+def session_preferences():
+    if request.method == "POST":
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict) or type(payload.get("personalization")) is not bool:
+            return jsonify({"error": "Lựa chọn cá nhân hóa phải là true hoặc false."}), 400
+        session["personalization"] = payload["personalization"]
+        # Every preference change starts a clean profile, including disable/delete.
+        session.pop("recommendation_events", None)
+        session.pop("recommendation_dismissed", None)
+    return jsonify({"personalization": session.get("personalization", False),
+                    "event_count": len(session.get("recommendation_events", []))})
+
+
+@app.post("/api/session/events")
+def session_event():
+    payload = request.get_json(silent=True)
+    if (not isinstance(payload, dict)
+            or type(payload.get("product_id")) is not int
+            or not isinstance(payload.get("kind"), str)
+            or payload["kind"] not in {"view", "cart", "dismiss"}):
+        return jsonify({"error": "Tương tác sản phẩm không hợp lệ."}), 400
+    if not session.get("personalization", False):
+        return jsonify({"recorded": False})
+    pid, kind = payload["product_id"], payload["kind"]
+    if pid not in {p.product_id for p in repository.list_active("")}:
+        return jsonify({"error": "Sản phẩm không tồn tại."}), 404
+    if kind == "dismiss":
+        session["recommendation_dismissed"] = list(dict.fromkeys([*session.get("recommendation_dismissed", []), pid]))[-20:]
+    else:
+        now = int(time.time())
+        events = [e for e in session.get("recommendation_events", []) if now-1800 <= e[2] <= now]
+        session["recommendation_events"] = [*events, [pid, kind, now]][-20:]
+    return jsonify({"recorded": True})
+
+
+@app.get("/api/recommendations")
+def recommendations():
+    raw_context = request.args.get("product_id", "")
+    try:
+        context_id = int(raw_context) if raw_context else None
+        if context_id is not None and context_id <= 0:
+            raise ValueError
+    except ValueError:
+        return jsonify({"error": "Mã sản phẩm không hợp lệ."}), 400
+    allowed = session.get("personalization", False)
+    now = int(time.time())
+    events = [e for e in session.get("recommendation_events", []) if now-1800 <= e[2] <= now] if allowed else []
+    dismissed = session.get("recommendation_dismissed", []) if allowed else []
+    results, strategy = recommendation_service.recommend(repository.list_active(""), context_id, events, dismissed)
+    return jsonify({"request_id": str(uuid.uuid4()), "personalization": allowed,
+                    "strategy": strategy, "results": results, "count": len(results)})
 
 
 def guest_customer_id() -> str:
@@ -99,6 +156,8 @@ def home_data():
 
 @app.post("/api/search/<mode>")
 def search(mode: str):
+    if mode not in SearchOrchestrator.VALID_MODES:
+        return jsonify({"error": "Chế độ tìm kiếm không hợp lệ."}), 400
     reservation_lifecycle.expire_due()
     if mode == "image":
         upload = request.files.get("image")
@@ -117,8 +176,12 @@ def search(mode: str):
         except UnidentifiedImageError:
             return jsonify({"error": "Tệp tải lên không phải ảnh hợp lệ."}), 400
 
-    payload = request.get_json(silent=True) or {}
-    query = str(payload.get("query", "")).strip()
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Dữ liệu tìm kiếm phải là một đối tượng JSON."}), 400
+    if not isinstance(payload.get("query"), str):
+        return jsonify({"error": "Nội dung tìm kiếm phải là văn bản."}), 400
+    query = payload["query"].strip()
     if not query:
         return jsonify({"error": "Vui lòng nhập nội dung tìm kiếm."}), 400
     return jsonify(

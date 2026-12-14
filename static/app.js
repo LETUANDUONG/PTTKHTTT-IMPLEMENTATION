@@ -129,6 +129,7 @@ function addToCart(product) {
   }
   saveCart();
   showToast(`Đã thêm “${product.name_vi || product.name}” vào giỏ`);
+  recordInteraction(product.product_id, "cart").then(() => loadRecommendations(product.product_id)).catch(() => {});
 }
 
 function productCard(product) {
@@ -147,6 +148,15 @@ function productCard(product) {
   article.querySelector(".product-badge").textContent = product.stock > 1 ? `Còn ${product.stock}` : product.stock === 1 ? "Còn hàng" : "Tạm hết";
   article.querySelector(".product-category").textContent = categoryLabel(product.category);
   article.querySelector("h3").textContent = product.name_vi || product.name;
+  const similar = document.createElement("button");
+  similar.type = "button";
+  similar.className = "similar-product";
+  similar.textContent = "Xem sản phẩm tương tự";
+  similar.addEventListener("click", () => {
+    recordInteraction(product.product_id, "view").then(() => loadRecommendations(product.product_id)).catch(() => {});
+    document.querySelector("#recommendationTitle").scrollIntoView({ behavior: "smooth" });
+  });
+  article.querySelector(".product-info").append(similar);
   const source = product.product_code.startsWith("A") ? "ADCBook · " : "";
   article.querySelector(".product-brand").textContent = `${source}${product.brand} · ${colorLabel(product.color)}`;
   article.querySelector(".match-reason").textContent = (product.match_reasons || [])[0] || (product.stock > 0 ? "Có sẵn trong catalog" : "Sản phẩm tham khảo · tạm hết hàng");
@@ -314,12 +324,13 @@ if (SpeechRecognition) {
     const transcript = [...event.results].map((result) => result[0].transcript).join("");
     $("#voiceTranscript").textContent = transcript;
     if (event.results[event.results.length - 1].isFinal) {
-      searchText("voice", transcript).catch((error) => showToast(error.message));
+      $("#voiceQuery").value = transcript;
+      $("#voiceStatus").textContent = "Kiểm tra hoặc sửa nội dung, rồi bấm tìm";
     }
   };
   recognition.onend = () => {
     voiceButton.classList.remove("is-listening");
-    $("#voiceStatus").textContent = "Chạm micro để tìm lần nữa";
+    $("#voiceStatus").textContent = "Kiểm tra nội dung hoặc chạm micro để nói lại";
   };
   recognition.onerror = (event) => showToast(`Không nhận được giọng nói: ${event.error}`);
 } else {
@@ -327,6 +338,12 @@ if (SpeechRecognition) {
   voiceButton.disabled = true;
 }
 voiceButton.addEventListener("click", () => recognition?.start());
+$("#voiceConfirmForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const query = $("#voiceQuery").value.trim();
+  if (!query) return;
+  try { await searchText("voice", query); } catch (error) { showToast(error.message); }
+});
 
 const imageInput = $("#imageInput");
 const dropZone = $("#dropZone");
@@ -445,3 +462,45 @@ elements.checkoutForm.addEventListener("submit", async (event) => {
 elements.sort.addEventListener("change", renderProducts);
 renderCart();
 loadHome();
+
+let recommendationContext = null;
+let recommendationVersion = 0;
+async function recordInteraction(product_id, kind) {
+  return readJson(await fetch("/api/session/events", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({product_id, kind})}));
+}
+async function loadRecommendations(context = recommendationContext) {
+  recommendationContext = context;
+  const version = ++recommendationVersion;
+  try {
+    const data = await readJson(await fetch(`/api/recommendations${context ? `?product_id=${context}` : ""}`, {cache: "no-store"}));
+    if (version !== recommendationVersion) return;
+    $("#personalizationToggle").checked = data.personalization;
+    $("#recommendationMeta").textContent = data.count ? "Gợi ý dựa trên nội dung sản phẩm và lựa chọn cá nhân hóa của bạn" : "Chưa có sản phẩm phù hợp còn hàng";
+    $("#recommendationGrid").replaceChildren(...data.results.map((product) => {
+      const card = productCard(product);
+      if (data.personalization) {
+        const dismiss = document.createElement("button");
+        dismiss.type = "button";
+        dismiss.className = "similar-product";
+        dismiss.textContent = "Không quan tâm";
+        dismiss.addEventListener("click", () => recordInteraction(product.product_id, "dismiss").then(() => loadRecommendations()).catch((error) => showToast(error.message)));
+        card.querySelector(".product-info").append(dismiss);
+      }
+      return card;
+    }));
+  } catch {
+    if (version !== recommendationVersion) return;
+    $("#recommendationMeta").textContent = "Tạm thời chưa tải được gợi ý. Bạn vẫn có thể tìm kiếm và đặt hàng.";
+    $("#recommendationGrid").replaceChildren();
+  }
+}
+async function setPersonalization(enabled) {
+  ++recommendationVersion;
+  try {
+    await readJson(await fetch("/api/session/preferences", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({personalization: enabled})}));
+    await loadRecommendations();
+  } catch (error) { showToast(error.message); }
+}
+$("#personalizationToggle").addEventListener("change", (event) => setPersonalization(event.target.checked));
+$("#forgetSession").addEventListener("click", () => setPersonalization(false));
+loadRecommendations();

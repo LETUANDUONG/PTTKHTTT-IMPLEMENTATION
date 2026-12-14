@@ -1,0 +1,115 @@
+% !TeX program = xelatex
+\documentclass[12pt,a4paper,oneside]{report}
+\usepackage[top=25mm,bottom=25mm,left=30mm,right=23mm,headheight=16pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{texgyrecursor}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Scale=.82]
+\usepackage{amsmath,amssymb,graphicx,booktabs,longtable,array,tabularx}
+\usepackage{xcolor,setspace,titlesec,fancyhdr,caption,placeins,enumitem}
+\usepackage{fvextra,tikz}
+\usepackage{xurl}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\usepackage[unicode,colorlinks=true,linkcolor=black,urlcolor=blue!45!black,citecolor=black,bookmarksnumbered=true]{hyperref}
+\usepackage{bookmark}
+\definecolor{ink}{HTML}{18334A}
+\definecolor{accent}{HTML}{A51C30}
+\definecolor{quiet}{HTML}{586777}
+\setstretch{1.18}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{3em}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{16pt}
+\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
+\renewcommand{\bibname}{References}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+\titleformat{\chapter}[display]{\sffamily\bfseries\color{ink}}{\large CHAPTER \thechapter}{7pt}{\Huge\raggedright}
+\titlespacing*{\chapter}{0pt}{0pt}{22pt}
+\titleformat{\section}{\sffamily\large\bfseries\color{ink}}{\thesection}{.7em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{.7em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
+\captionsetup{font=small,labelfont=bf,justification=raggedright,singlelinecheck=false,skip=7pt}
+\setlist{nosep,leftmargin=1.6em,topsep=5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily MOSA\enspace /\enspace Systems Analysis and Design}
+\fancyhead[R]{\small\sffamily\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{.25pt}
+\renewcommand{\chaptermark}[1]{\markboth{Chapter \thechapter}{}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+\DefineVerbatimEnvironment{code}{Verbatim}{fontsize=\small,breaklines=true,breakanywhere=true,frame=single,rulecolor=\color{quiet},framesep=7pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\hypersetup{pdftitle={MOSA: Multimodal Search and Session-Based Product Recommendation},pdfauthor={Le Tuan Duong},pdfsubject={Information Systems Analysis and Design}}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+{\sffamily\bfseries\large POSTS AND TELECOMMUNICATIONS\par INSTITUTE OF TECHNOLOGY\par}
+\vspace{5mm}
+{\sffamily FACULTY OF INFORMATION TECHNOLOGY I\par}
+\vspace{13mm}
+\includegraphics[height=31mm]{assets/ptit-logo.png}\par
+\vspace{14mm}
+{\sffamily\color{quiet} INFORMATION SYSTEMS ANALYSIS AND DESIGN\par}
+\vspace{8mm}
+{\sffamily\bfseries\color{ink}\LARGE MOSA E-Commerce System\par}
+\vspace{6mm}
+{\sffamily\bfseries\Large Multimodal Search and\par Session-Based Product Recommendation\par}
+\vspace{6mm}
+{\large Requirements, Analysis, Design and Implementation\par}
+\vfill
+\begin{tabular}{@{}ll@{}}
+Instructor & Assoc. Prof. Dr. Tran Dinh Que\\[5pt]
+Student & Le Tuan Duong\\[5pt]
+Student ID & B23DCCE025\\[5pt]
+Class & E23TTNT-02
+\end{tabular}
+\vfill
+{\sffamily Hanoi, December 2026\par}
+\vspace{3mm}
+{\small Revised academic demonstration, 14 December 2026\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+MOSA is a stationery e-commerce case study that connects product discovery with shopping-cart management, order creation, and inventory reservation. The target system is analyzed through business activities, stakeholder needs, functional requirements, use cases, class models, and a relational design. The runnable demonstration uses Flask, SQL Server, and a browser interface to support Vietnamese text search, confirmed voice transcripts, image-color search, checkout, and content-based recommendations with an optional current-session profile.
+
+The recommendation baseline represents product metadata using normalized TF-IDF vectors and ranks eligible products by cosine similarity to the current product and permitted session interactions. Personalization is disabled by default; a user can enable it, dismiss suggestions, or clear the profile. Cold-start and ranking-budget fallbacks use the in-stock catalog. Recommendation scores express similarity rather than purchase probabilities.
+
+This revision distinguishes target requirements from implemented behavior and historical manuscript evidence. The available unit/API suite is re-executed for the revised code; synthetic scenarios and earlier experimental results remain identified as illustrative evidence. External payment and carrier integrations, staff authorization, and full operational workflows are outside the selected demonstration scope. No empirical improvement in recommendation relevance, conversion, or customer satisfaction is claimed without an independently labeled evaluation or user study.
+
+\textbf{Keywords:} systems analysis; e-commerce; multimodal search; session-based recommendation; inventory reservation; requirements traceability.
+
+\chapter*{Reading Guide and Evidence Scope}
+\addcontentsline{toc}{chapter}{Reading Guide and Evidence Scope}
+Chapters 1 and 2 describe the broader target system, including functions that exceed the selected demonstration. Chapter 3 preserves the original AI analysis and explicitly separates synthetic scenarios from real observations. Chapter 4 preserves the target design and its archived evidence. Chapter 5 describes the recovered implementation and the changes verified in this revision. The conclusion and appendices explain reproducibility and remaining work.
+
+The original PDF is the source for Chapters 1--4. Narrative text has been reconstructed as editable LaTeX. Original tables are retained as vector PDF assets and diagrams as separate image assets, with automatic captions and references. This prevents accidental changes to technical values during recovery; editing the interior of those assets requires replacing the corresponding file. The current implementation tables and architecture diagram are native LaTeX. The source-to-asset mapping is recorded in \texttt{asset-manifest.json}.
+
+The source manuscript cites course materials and an earlier A6 V02 experiment but does not include their complete bibliography or the experimental artifacts. The references identify those provenance limits rather than inventing titles, authors, measurements, or new successful test runs. Those bibliographic records should be completed against the instructor's materials before formal submission.
+
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+\input{chapters/chapter1}
+\input{chapters/chapter2}
+\input{chapters/chapter3}
+\input{chapters/chapter4}
+\input{chapters/chapter5}
+\input{chapters/conclusion}
+\input{chapters/references}
+\appendix
+\input{chapters/reproducibility}
+\end{document}

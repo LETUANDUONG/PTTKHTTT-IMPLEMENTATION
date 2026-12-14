@@ -7,3 +7,14 @@ __pycache__/
 .playwright-cli/
 datasets/
 output/
+thesis/*.aux
+thesis/*.log
+thesis/*.out
+thesis/*.toc
+thesis/*.lof
+thesis/*.lot
+thesis/*.fls
+thesis/*.fdb_latexmk
+thesis/*.xdv
+thesis/*.synctex.gz
+thesis/main.pdf

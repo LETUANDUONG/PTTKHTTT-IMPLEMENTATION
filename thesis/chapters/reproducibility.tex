@@ -1,0 +1,35 @@
+\chapter{Reproduction and Demonstration Guide}
+\section{Run the Application}
+On each Windows machine, install Git and Docker Desktop, start the Docker engine, then clone the repository. Use the revision branch until the reviewed changes are merged.
+\begin{code}
+git clone https://github.com/LETUANDUONG/PTTKHTTT-IMPLEMENTATION.git
+cd PTTKHTTT-IMPLEMENTATION
+git switch codex/thesis-latex-sync
+.\start-docker.ps1
+\end{code}
+Open \url{http://localhost:5050}. The startup script creates a local secret configuration and initializes the SQL Server schema and seed. Keep that configuration on the same machine as its database volume. Stop with \texttt{.\textbackslash stop-docker.ps1}; normal shutdown preserves the local database.
+
+\section{Suggested Demonstration Sequence}
+\begin{enumerate}
+\item Search a Vietnamese stationery term, then compare an accent-free form.
+\item Use voice input in a supported browser, edit the transcript if needed, and explicitly submit it.
+\item Upload an image and explain that the current method matches color rather than semantic identity.
+\item Select a product's similar-item action and inspect context recommendations with personalization off.
+\item Enable personalization, add an item to the cart, dismiss a suggestion, and inspect the updated list.
+\item Clear history and disable personalization; verify that earlier signals are no longer used by the current session.
+\item Place a COD order, show its order identifier, and explain that CONFIRMED does not mean PAID.
+\item Show the automated test log, separating mocked checks from the SQL Server integration checks that still need execution.
+\end{enumerate}
+
+\section{Edit and Compile the Thesis}
+The master document is \texttt{thesis/main.tex}; chapter files live under \texttt{thesis/chapters}. Use XeLaTeX, either in Overleaf or a local TeX installation. Upload the entire thesis directory, choose XeLaTeX, and compile \texttt{main.tex}. All paths are relative and the logo, diagrams and table assets are included.
+\begin{code}
+cd thesis
+latexmk -xelatex -interaction=nonstopmode -halt-on-error main.tex
+# Alternative with Tectonic:
+tectonic main.tex
+\end{code}
+Compile until the table of contents and cross-references stabilize. GitHub Actions also compiles the document and uploads the PDF artifact for a successful workflow run. Asset internals recovered from the source PDF are not native LaTeX tables; replace them with newly authored tables when changing their technical content.
+
+\section{Evidence Provenance}
+The original PDF has 136 pages. Source-page comments in the recovered chapter files locate the corresponding source text; \texttt{asset-manifest.json} maps each retained table or diagram to its original page. Chapter 5 is newly authored from the available code and current verification. \texttt{evidence/unit-tests.txt} records the fresh test execution. Historical results from A6 V02 and the generated design skeleton are not packaged as newly reproduced evidence.

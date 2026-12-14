@@ -1,0 +1,1204 @@
+% Source PDF page 35
+\chapter{Requirements Analysis}\label{chap-2}
+\FloatBarrier
+\section{Stakeholder Needs}\label{sec-2-1}
+\subsection{Translating Problems and Goals into Needs}\label{sec-2-1-1}
+Lecture 02 distinguishes business requirements, user requirements, and system requirements. Business goals BG explain the rationale for change; user requirements UR describe what users need to accomplish; functional requirements FR specify software behavior. Starting from user tasks prevents selecting a technology first and searching for a problem to justify it [2, pp. 6-7, 35].
+
+\begin{table}[!htbp]
+\centering
+\caption{Catalog of user requirements}\label{tab-2-1}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-2-1.pdf}
+\end{table}
+\subsubsection*{Core Customer Needs}
+Customers need to receive relevant product lists, understand prices and supply availability, adjust their cart, confirm delivery details, and track order statuses. Users who only have an image can still search; users who do not use images or voice still have a complete text-based path. Relevance scores, if displayed, must not be interpreted as the probability of satisfying every purchase constraint.
+
+\subsubsection*{Operations Team Needs}
+Warehouse staff need to distinguish physical stock from available stock and prevent duplicate adjustments. Operations staff need to distinguish confirmed orders from settled payments while maintaining handoff evidence. Catalog staff need pre-publication verification checks. Administrators need role-based access control so that routine support actions do not escalate into unrestricted data management privileges.
+
+User needs are stated at the level of user goals without prematurely selecting recognition algorithms or storage schemas. Each UR is traced into testable FR, NFR, or BR specifications. If a user need changes, its impact on data definitions, scenarios, and verification tests must be assessed accordingly.
+
+% Source PDF page 36
+\subsection{Usage Scenarios and Business Rules}\label{sec-2-1-2}
+Needs must be linked to testable scenarios and outcomes. A customer may know the product name, only have an image, encounter changing prices or inventory, or need to track an order. The rules below clarify the processing conditions; they are maintained consistently across requirements, specifications, and diagrams.
+
+\begin{table}[!htbp]
+\centering
+\caption{Business Rules}\label{tab-2-2}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-2-2.pdf}
+\end{table}
+\subsubsection*{Rules at Selection and Confirmation Points}
+The condition “under X” differs from “at most X”. A cart may be empty, but an empty order cannot be created. Adding to the cart does not reserve stock; availability must be re- verified upon confirmation. The transaction price is preserved so that order history does not change when new prices take effect. Available stock differs from total physical on-hand stock whenever quantities are reserved for orders.
+
+\subsubsection*{Status and Authorization Rules}
+A COD order may be confirmed before payment is collected. A prepaid transaction is recorded as paid only after reconciliation; an uncertain outcome must await verification. Knowing an order code does not grant read access. Status updates must be substantiated by evidence and must not regress due to stale notifications. Direct cancellation applies only prior to carrier handover; actual refund execution is outside the current scope.
+
+\subsubsection*{Validation and Change Management}
+Customers validate task comprehension; warehouse staff validate quantity rules; operations staff validate statuses; the store owner approves priorities. Adding size variants, multi-warehouse support, or refunds requires updating the related data, FRs, actors, and scenarios. For features not yet present in the prototype, the rules still describe the target behavior rather than acceptance test results [2, pp. 12-13].
+
+% Source PDF page 37
+\FloatBarrier
+\section{Functional and Non-Functional Requirements}\label{sec-2-2}
+\subsection{Functional Requirements Catalog}\label{sec-2-2-1}
+Functional requirements describe the behaviors the system must provide. FR codes are maintained consistently across use cases, business rules, and verification. The conditions in the acceptance column help distinguish implemented functionality from planned specifications.
+
+\begin{table}[!htbp]
+\centering
+\caption{Functional Requirements Catalog}\label{tab-2-3}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-2-3.pdf}
+\end{table}
+% Source PDF page 38
+\subsection{Non-Functional Requirements and Acceptance Criteria}\label{sec-2-2-2}
+\begin{table}[!htbp]
+\centering
+\caption{Non-Functional Requirements and Acceptance Criteria}\label{tab-2-4}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-2-4.pdf}
+\end{table}
+The numerical targets in the table are selected specifically for this project rather than mandatory metrics from the lecture notes. NFR01 applies to the prototype; NFR02 and NFR06 apply to the target application upon deployment. NFR07 represents a usability evaluation plan, as user testing results are not yet available. Local measurements from the prototype must not be extrapolated to infer the load capacity of the production web application.
+
+\subsubsection*{Information Protection and Operational Continuity Requirements}
+Contact details, addresses, query images, and voice inputs may be accessed solely for their stated purposes. Logs must be sufficient for error investigation while avoiding unnecessary recording of sensitive data. The target system must support backup and recovery of order data; acceptance is verified by restoring a validated backup in a test scenario, not merely by the existence of a backup file.
+
+\subsubsection*{Controlling the Scope of Conclusions}
+Lecture 02 requires explicitly stating the conditions under which quality holds [2, pp. 9- 12]. Accordingly, subsequent evaluation reports must describe the dataset scale, configuration, workload, and metric calculation methods. If testing is conducted on only twelve products and sample images, the conclusions hold strictly for that test set. Search relevance metrics are analyzed in depth in the AI chapter, once an appropriate query set and labeling rubric are established.
+
+% Source PDF page 39
+\subsection{Priority Classification and Feasibility Assessment}\label{sec-2-2-3}
+Lecture 02 employs Must, Should, Could, and Won’t to control scope [2, p. 22]. For a multimodal search project, priorities for the search prototype must be distinguished from those of a full transactional store. A search prototype can operate standalone, whereas an application that accepts payments must incorporate transaction safeguards and information protection before going live.
+
+\begin{table}[!htbp]
+\centering
+\caption{Requirements Priority Classification}\label{tab-2-5}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-2-5.pdf}
+\end{table}
+\subsubsection*{Technical and Data Feasibility}
+The prototype demonstrates that a search, filtering, and ranking workflow can be built over a small catalog. However, this does not yet prove semantic search quality, real-world speech recognition accuracy, or visual search performance on product images outside the sample set. Those capabilities require dedicated datasets, evaluation methodologies, and testing plans. When data remain insufficient, the workflow and error responses should be validated before making assurances regarding AI quality.
+
+\subsubsection*{Organizational and Economic Feasibility}
+The store must assign personnel responsible for updating the catalog and inventory. Without a data verification process, the new system may replicate the discrepancies of the current state. Staff training must cover status transition conditions and exception handling, not merely screen navigation. These organizational requirements form an integral part of the information system from the perspective of Lecture 01.
+
+Enterprise financial data are not yet available to establish a budget or payback period. Therefore, this study outlines the cost categories requiring estimation: development effort, payment and shipping services, image storage, operations, and maintenance. Expansion decisions should rely on evidence-based costs and benefits rather than extrapolating economic viability solely from technical test results of the prototype.
+
+% Source PDF page 40
+\FloatBarrier
+\section{Use Case Model and Actor Catalog}\label{sec-2-3}
+Use cases describe meaningful goals of actors within the system boundary. The updated version retains codes UC01-UC12 and adds UC13-UC16 along with actor A08 to cover customer management, feedback, and reporting. The specifications represent requirements for the target system; the “Implementation Status” section distinguishes them from currently implemented functionality.
+
+\begin{table}[!htbp]
+\centering
+\caption{System Actor Catalog}\label{tab-2-6}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-2-6.pdf}
+\end{table}
+Actors are not created for the database, controller, or recommender because those components reside inside the system. An actor represents a role rather than an individual employee. UC14 comprises two distinct operational groups: the customer submits and tracks tickets, while staff receive, process, and respond to them.
+
+% Source PDF page 41
+\subsection{Use Case Catalog and Extended Requirements}\label{sec-2-3-1}
+\begin{table}[!htbp]
+\centering
+\caption{Use Case Catalog and Requirement Traceability}\label{tab-2-7}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-2-7.pdf}
+\end{table}
+FR21: allow authorized users to look up, create, and update customer profiles, detect suspected duplicates, record edit history, and link orders via customer ID. FR22: receive, classify, assign, track deadlines, respond to, and close or reopen customer tickets. FR23: view and export reports with metric definitions, filters, cutoff timestamps, and source lists.
+
+BR13: updating a customer profile must not alter snapshots stored on existing orders, and profiles must not be merged automatically without verification. BR14: tickets must maintain a status transition history and assigned responsibility; a response not yet confirmed by the customer is not automatically treated as resolved. BR15: apply the aggregation rules in Section 1.7.1, avoiding double counting and not equating delivered value with actual cash collected. NFR11: viewed and exported results must be consistent for the same cutoff timestamp; operations on profiles, tickets, and report exports must be logged according to role permissions.
+
+% Source PDF page 42
+\FloatBarrier
+\section{Detailed Use Case Specifications}\label{sec-2-4}
+\subsection{UC01 Search Products}\label{sec-2-4-1}
+Specification level: User goal within the MOSA system.
+
+Goal: Find products matching purchase needs and conditions.
+
+Primary actor: A01 Customer
+
+Supporting actors: No mandatory supporting actors
+
+Trigger: The customer submits a query or modifies filters.
+
+Preconditions: The catalog is published; the customer opens the search screen. Login is not required.
+
+Success postconditions: The filtered product list, applied criteria, and result count are displayed; neither the cart nor inventory is modified.
+
+Minimum guarantees: No order is created and no stock is reserved; invalid input does not discard the conditions already selected by the customer.
+
+\subsubsection*{Main Success Scenario}
+\begin{enumerate}
+\item The customer selects text mode and enters a requirement, e.g., “pen under 50000”.
+\item The system receives the query and filters, trims excess whitespace, and validates the input.
+\item The system identifies keywords, price conditions, and customer-selected filters, and displays the active criteria.
+\item The system retrieves active products, applies mandatory constraints, and ranks results by relevance.
+\item The system returns a list containing product name, image, price, and availability status, distinguishing an empty result set from a processing error.
+\item The customer modifies filters or selects a product. Modifying filters returns to step 2; opening product details transitions to UC02.
+\end{enumerate}
+
+% Source PDF page 43
+\subsubsection*{UC01 Alternative and Exception Flows and Verification}
+A1 at step 1: The customer selects voice input. The system requests microphone permission, captures speech, and displays the transcript; the customer edits or confirms it before proceeding to step 2. If permission is denied, the flow falls back to text input.
+
+A2 at steps 1-2: The customer uploads an image or an image accompanied by text. The system validates the format, decodability, and upload limits; corrupted or invalid images are rejected with a stated reason. A valid image proceeds to step 3 while retaining any text constraints.
+
+A3 at step 2: No meaningful text and no valid image are provided: the system prompts for additional input, preserves active filters, and returns to step 1.
+
+A4 at step 5: No products match the criteria: the system displays an empty list alongside the current filters so the customer can adjust them manually. Price limits are never relaxed automatically.
+
+A5 at step 4: The search service fails or times out: the system reports a processing error and allows retrying, rather than reporting “no products found”.
+
+\subsubsection*{Related Data and Rules}
+Text query, voice transcript, query image, category, brand, price range, and in-stock flag. Outputs include product code, name, image, price, and sales status.
+
+Traceability: FR01-FR07; BR01; NFR01, NFR03.
+
+\subsubsection*{Planned Acceptance Test Scenarios}
+TC01a: for products priced at 49000 and 50000, querying “under 50000” returns only the 49000 product.
+
+TC01b: denying microphone access still permits text entry; an unconfirmed transcript does not trigger a search.
+
+TC01c: a corrupted image reports an input error; unmatched filters report an empty result; a service failure reports a distinct processing error.
+
+TC codes denote test cases derived from the specification rather than executed test results.
+
+\subsubsection*{Implementation Status}
+Text, voice, image, and hybrid search are implemented in Chapter 5; the user interface requires an explicit transcript review step before executing voice search to fully satisfy FR02.
+
+% Source PDF page 44
+\subsection{UC02 View Product Details}\label{sec-2-4-2}
+Specification level: User goal within the MOSA system.
+
+Goal: Evaluate a product prior to selection.
+
+Primary actor: A01 Customer
+
+Supporting actors: None
+
+Trigger: The customer opens a product from search results, the catalog, or a direct link.
+
+Preconditions: A requested product code is provided; login is not required.
+
+Success postconditions: The customer views the latest published information and knows whether the item can be added to the cart.
+
+Minimum guarantees: Does not automatically add to the cart, reserve stock, or expose internal administrative data.
+
+\subsubsection*{Main Success Scenario}
+\begin{enumerate}
+\item The customer selects a product to view.
+\item The system validates the product code and reads the data approved for public display.
+\item The system displays the name, image, description, price, unit of measure, and availability status.
+\item The customer reviews the information and selects an intended quantity.
+\item The customer chooses to add to the cart to transition to UC03, or returns to the list; viewing alone does not alter inventory.
+\end{enumerate}
+
+% Source PDF page 45
+\subsubsection*{UC02 Alternative and Exception Flows and Verification}
+A1 at step 2: Product code does not exist: the system reports that the product was not found, provides a link back to the catalog, and terminates.
+
+A2 at steps 2-3: Product is discontinued: the system indicates that the item is discontinued and disables adding to the cart; historical orders remain intact.
+
+A3 at step 3: Available stock equals 0: the system still allows viewing product details but prevents purchase confirmation; the customer may return to search.
+
+A4 at step 3: Image fails to load: the system displays a fallback placeholder image while preserving the text content, code, and price without breaking the page layout.
+
+\subsubsection*{Related Data and Rules}
+Product code, name, image, description, category, brand, price, unit of measure, sales status, and available stock.
+
+Traceability: FR06; BR08; NFR03.
+
+\subsubsection*{Planned Acceptance Test Scenarios}
+TC02a: a valid code returns accurate published information without internal fields.
+
+TC02b: an invalid code and a discontinued product each display appropriate notices.
+
+TC02c: opening product details repeatedly does not modify the cart or inventory.
+
+TC codes denote test cases derived from the specification rather than executed test results.
+
+\subsubsection*{Implementation Status}
+A product detail page or view panel is implemented in the current build.
+
+% Source PDF page 46
+\subsection{UC03 Manage Shopping Cart}\label{sec-2-4-3}
+Specification level: User goal within the MOSA system.
+
+Goal: Collect and adjust products intended for purchase.
+
+Primary actor: A01 Customer
+
+Supporting actors: None
+
+Trigger: The customer adds a product, opens the cart, updates a quantity, or removes a line item.
+
+Preconditions: An active cart session exists; adding a new item requires the product to be actively on sale.
+
+Success postconditions: The cart reflects valid line items and quantities and displays the estimated subtotal.
+
+Minimum guarantees: Does not reserve stock or create an order; invalid modifications do not overwrite the previous cart state.
+
+\subsubsection*{Main Success Scenario}
+\begin{enumerate}
+\item The customer selects a product and quantity to add.
+\item The system verifies that the product is active and the quantity is a positive integer.
+\item The system creates a new line item or increments the existing line item for the same product. Each cart-product pair has at most one line item; cart ownership is verified via customer identity or session.
+\item The system displays the cart along with reference prices and the estimated subtotal.
+\item The customer edits a quantity or chooses to remove a line item.
+\item The system validates the change, persists the cart, and recalculates the subtotal.
+\item The customer continues shopping or selects checkout to transition to UC04; the system does not reserve stock at this stage.
+\end{enumerate}
+
+% Source PDF page 47
+\subsubsection*{UC03 Alternative and Exception Flows and Verification}
+A1 at step 2 or 6: A quantity of 0, negative, decimal, or non-numeric value is rejected; only an explicit delete action removes a line item. The previous quantity is retained and focus returns to the input field.
+
+A2 at step 2 or 6: Quantity exceeds known available stock: the system displays the purchasable limit and asks the customer to reselect, rather than silently reducing the quantity.
+
+A3 at step 4: Cart contains no line items: the system displays an empty cart state, disables checkout, and provides a link back to the catalog.
+
+A4 at step 4 or 7: Price or sales status has changed: the system flags the affected line item for review; the customer must confirm the updated price or remove the item before placing the order.
+
+A5 at step 6: Browser storage write fails: the system notifies the user that changes were not saved and allows retrying or starting a new session without reporting false success.
+
+\subsubsection*{Related Data and Rules}
+Product code, positive integer quantity, reference price, and estimated subtotal. The transaction price is finalized only in UC04.
+
+Traceability: FR08; BR02-BR04; NFR03.
+
+\subsubsection*{Planned Acceptance Test Scenarios}
+TC03a: adding the same product code twice creates a single line item with the summed quantity.
+
+TC03b: values 0, -1, and 1.5 are rejected; removing the last line item results in an empty cart.
+
+TC03c: cart operations do not increment StockReservations; price changes are re-validated at checkout.
+
+TC codes denote test cases derived from the specification rather than executed test results.
+
+\subsubsection*{Implementation Status}
+The cart is implemented using localStorage; it is browser-bound and not yet synchronized across devices.
+
+% Source PDF page 48
+\subsection{UC04 Place Order and Select Payment}\label{sec-2-4-4}
+Specification level: User goal within the MOSA system.
+
+Goal: Create a valid order from the cart and establish a payment obligation.
+
+Primary actor: A01 Customer
+
+Supporting actors: A06 Payment Gateway for prepaid methods
+
+Trigger: The customer initiates checkout from the cart.
+
+Preconditions: The cart contains at least one line item; a customer session or identity can be bound to the order; the customer provides delivery information.
+
+Success postconditions: For COD, the order is confirmed while payment status remains unpaid; for prepaid orders, confirmation occurs only after a valid payment result. An order code and corresponding stock reservation are created.
+
+Minimum guarantees: Order creation, order line items, and stock reservations either succeed together or roll back atomically; duplicate orders are never created for the same idempotency request key.
+
+\subsubsection*{Main Success Scenario}
+\begin{enumerate}
+\item The customer opens checkout; the system reads the cart and verifies sales status, quantities, and available stock.
+\item The system recalculates current prices, applicable shipping fees, and the total amount payable, presenting them for customer review.
+\item The customer enters recipient name, contact details, and address, selects COD, and confirms the purchase.
+\item The system validates delivery details, session authorization, and the unique request key.
+\item Within a single database transaction, the system re-verifies stock, creates the order and locked- price line items, and records the stock reservation. The order is linked to the proper Customer profile and contains at least one OrderItem; each line item snapshots the product name and price at confirmation time.
+\item The system confirms the COD order, records the payment status as unpaid, and logs the outcome.
+\item The system commits the transaction, returns the order code, total amount, and status, and updates the cart after a successful response.
+\item The customer views the confirmation and may transition to UC05 to track the order.
+\end{enumerate}
+
+% Source PDF page 49
+\subsubsection*{UC04 Alternative and Exception Flows and Verification}
+A1 at steps 3-6: The customer selects prepaid payment. After stock is reserved, the order enters a pending-payment state and a payment attempt is initiated with the gateway. The order is confirmed only when the callback is authenticated for source, order code, amount, and status. Upon expiration or failure, payment is not marked as paid, and stock reservations are released according to policy.
+
+A2 at step 1 or 5: Out of stock or a concurrent transaction causes insufficient availability: the entire order creation is aborted without leaving partial line items; the system highlights the short item and returns to the cart.
+
+A3 at step 2 or 5: Price has changed relative to what the customer confirmed: order creation halts, the updated total is presented, and re-confirmation is requested rather than auto-accepting on the customer's behalf.
+
+A4 at step 4: Delivery information is missing or invalid: the system highlights the fields requiring correction, preserves the remaining inputs, and returns to step 3.
+
+A5 at step 4 or 7: Duplicate submission with the same request key and identical payload: the system returns the existing order result without reserving stock a second time. Reusing the same key with a different payload is rejected so the customer generates a new request.
+
+A6 at steps 5-7: Storage failure prior to commit: the entire transaction rolls back. Lost response after commit: retries look up the order by the request key rather than creating a new order.
+
+A7 in the prepaid branch: Duplicate callbacks do not double-count payment; a callback arriving after reservation expiry is routed to manual reconciliation rather than auto-confirming without stock. Refunds are handled as an out-of-band support process outside automated scope.
+
+\subsubsection*{Related Data and Rules}
+Unique request key, cart line items, recipient name, contact details, address, payment method, locked unit prices, published shipping fee, total amount, and reservation expiry.
+
+Traceability: FR09-FR10; BR02-BR07, BR09; NFR02, NFR06.
+
+\subsubsection*{Planned Acceptance Test Scenarios}
+TC04a: a valid COD checkout creates one order with accurate locked-price line items, unpaid payment status, and a stock reservation matching the ordered quantities.
+
+TC04b: when two customers contend for the last unit in stock, only one order secures the reservation, and the other transaction leaves no orphaned records.
+
+TC04c: resubmitting the same request key does not duplicate the order; a callback with a mismatched amount does not confirm the order; duplicate callbacks do not apply updates twice.
+
+TC codes denote test cases derived from the specification rather than executed test results.
+
+\subsubsection*{Implementation Status}
+Order creation, stock reservation, idempotency key handling, and COD are implemented. Prepaid selection currently creates a pending order; live payment gateway integration is not yet implemented.
+
+% Source PDF page 50
+\subsection{UC05 Track Order}\label{sec-2-4-5}
+Specification level: User goal within the MOSA system.
+
+Goal: View the processing, payment, and delivery status of an order the user is authorized to access.
+
+Primary actor: A01 Customer
+
+Supporting actors: A07 Shipping Carrier provides tracking data via UC09
+
+Trigger: The customer opens their order list or enters an order code within a valid session.
+
+Preconditions: The customer holds proof of order ownership via session or authentication; merely knowing the order code is insufficient for access.
+
+Success postconditions: The exact order is displayed along with its current status and publicly shareable history.
+
+Minimum guarantees: Order details belonging to other customers are never disclosed; read operations do not alter order state.
+
+\subsubsection*{Main Success Scenario}
+\begin{enumerate}
+\item The customer opens their orders section.
+\item The system identifies the session or identity and verifies read authorization.
+\item The system lists the orders within the customer's authorized scope.
+\item The customer selects an order.
+\item The system retrieves the order details, payment status, shipping status, and last updated timestamp.
+\item The system displays the line items, total amount, and publishable status history.
+\item The customer views or refreshes the data; if eligible for cancellation, the customer may transition to UC06.
+\end{enumerate}
+
+% Source PDF page 51
+\subsubsection*{UC05 Alternative and Exception Flows and Verification}
+A1 at step 2: Session expired or unauthenticated: the system prompts for re-verification through the registered mechanism. Order details are never returned based solely on an order code.
+
+A2 at step 3: Customer has no orders: the system displays an empty list and a link back to shopping, completing successfully in an empty state.
+
+A3 at steps 4-5: Order code does not exist or is outside authorized scope: the system reports that the order cannot be accessed without revealing whether another owner exists.
+
+A4 at step 5: No waybill exists yet or the carrier has not returned tracking data: the system displays the internal status and latest timestamp without assuming delivery.
+
+A5 at step 5: Data read error: the system reports a temporary loading failure and allows retrying without replacing the failed read with a fabricated order status.
+
+\subsubsection*{Related Data and Rules}
+Order code, order timestamp, line items, total amount, order status, payment status, tracking number, and last updated timestamp.
+
+Traceability: FR11-FR12; BR05; NFR04.
+
+\subsubsection*{Planned Acceptance Test Scenarios}
+TC05a: session A can view only A's orders; directly requesting B's order code returns no data.
+
+TC05b: a confirmed COD order continues to display payment status as unpaid.
+
+TC05c: an order without a waybill clearly states that tracking details are not yet available rather than displaying “delivered”.
+
+TC codes denote test cases derived from the specification rather than executed test results.
+
+\subsubsection*{Implementation Status}
+Session-based customer order lookup is implemented; live carrier tracking history integration is not yet available.
+
+% Source PDF page 52
+\subsection{UC06 Request Order Cancellation}\label{sec-2-4-6}
+Specification level: User goal within the MOSA system.
+
+Goal: Cancel an order that remains eligible for cancellation.
+
+Primary actor: A01 Customer
+
+Supporting actors: A04 Operations Staff handle cases requiring reconciliation
+
+Trigger: The customer selects cancel and provides a reason.
+
+Preconditions: The order belongs to the customer; current order status and payment details are available.
+
+Success postconditions: An eligible order transitions to cancelled; active stock reservations are released exactly once and the cancellation reason is recorded.
+
+Minimum guarantees: Ineligible orders remain unchanged; the system never issues automatic refunds or increments inventory twice.
+
+\subsubsection*{Main Success Scenario}
+\begin{enumerate}
+\item The customer opens their order and selects cancel.
+\item The system verifies ownership, order status, and payment status.
+\item The system displays the cancellation conditions applicable to orders not yet handed over to the carrier and not yet paid.
+\item The customer enters a cancellation reason and confirms.
+\item Within a transaction, the system re-verifies the status, transitions the order to cancelled, and releases any active stock reservation.
+\item The system writes an audit log and returns the result; the order record remains preserved for lookup.
+\end{enumerate}
+
+% Source PDF page 53
+\subsubsection*{UC06 Alternative and Exception Flows and Verification}
+A1 at step 2 or 5: Order has already been handed over or delivered: the system rejects direct cancellation, instructs the customer to contact operations, and preserves the current status.
+
+A2 at step 2: Order has already been paid: the system creates a reconciliation support request rather than automatically recording a refund. Staff review the case under UC09 or UC14.
+
+A3 at step 5: Order was just cancelled by a concurrent request: the system returns the current cancelled status without releasing the stock reservation a second time.
+
+A4 at step 4: Customer does not confirm: the flow ends without modifying the order.
+
+\subsubsection*{Related Data and Rules}
+Order code, cancellation reason, status version, requester identity, and timestamp.
+
+Traceability: FR16; BR05-BR07, BR09.
+
+\subsubsection*{Planned Acceptance Test Scenarios}
+TC06a: an unshipped COD order can be cancelled and releases only active reservations.
+
+TC06b: a delivered order is rejected; a paid order is routed to support without automatic refunding.
+
+TC06c: two concurrent cancellation requests do not increase available stock beyond physical on-hand stock.
+
+TC codes denote test cases derived from the specification rather than executed test results.
+
+\subsubsection*{Implementation Status}
+Specified for the target system; a complete customer-initiated cancellation flow is not yet implemented in the application.
+
+% Source PDF page 54
+\subsection{UC07 Manage Product Catalog}\label{sec-2-4-7}
+Specification level: User goal within the MOSA system.
+
+Goal: Maintain accurate product information for sales operations.
+
+Primary actor: A02 Catalog Staff
+
+Supporting actors: A05 manages permissions; does not enter data on staff's behalf
+
+Trigger: Staff add, edit, or discontinue a product.
+
+Preconditions: The user is authenticated with catalog permissions and has valid data and authorized images.
+
+Success postconditions: Valid product data are saved; changes are audit-logged and published according to status.
+
+Minimum guarantees: Does not alter historical prices on existing orders and does not automatically adjust warehouse stock quantities.
+
+\subsubsection*{Main Success Scenario}
+\begin{enumerate}
+\item Staff open catalog management and choose to add or edit a product.
+\item The system verifies permissions and loads current product data when editing.
+\item Staff enter mandatory attributes, price, image, and sales status.
+\item The system validates unique product code, non-negative price, data validity, and record version.
+\item Staff preview the changes and confirm save.
+\item The system records the update along with operator identity, timestamp, and before/after values, and publishes the valid record.
+\end{enumerate}
+
+% Source PDF page 55
+\subsubsection*{UC07 Alternative and Exception Flows and Verification}
+A1 at step 4: Duplicate code or missing name, category, or price: the system highlights the invalid fields and retains entered values for correction.
+
+A2 at step 4: Corrupted image or unsupported format: the system rejects the image and requires selecting a valid file before publication.
+
+A3 at steps 3-6: Discontinuing a product: the system hides the item from new purchases while preserving the product record and order history; referenced products are never hard-deleted.
+
+A4 at step 4: Record was concurrently modified by another user: the system reports a version conflict and loads the latest version for comparison rather than silently overwriting.
+
+\subsubsection*{Related Data and Rules}
+Unique code, name, category, brand, description, unit of measure, price, image, and active sales flag.
+
+Traceability: FR13; BR04, BR08-BR09.
+
+\subsubsection*{Planned Acceptance Test Scenarios}
+TC07a: a duplicate product code does not create a new record.
+
+TC07b: updating a product price does not alter the unitPrice of historical order line items.
+
+TC07c: discontinuing a product prevents new orders while keeping historical orders readable.
+
+TC codes denote test cases derived from the specification rather than executed test results.
+
+\subsubsection*{Implementation Status}
+Catalog data structures and data ingestion mechanisms exist; a full role-protected administrative UI is not yet implemented.
+
+% Source PDF page 56
+\subsection{UC08 Adjust Inventory}\label{sec-2-4-8}
+Specification level: User goal within the MOSA system.
+
+Goal: Record substantiated inventory movements or count discrepancies.
+
+Primary actor: A03 Warehouse Staff
+
+Supporting actors: A04 coordinates resolution of active reservations
+
+Trigger: An approved receiving note, stocktake sheet, or adjustment voucher is received.
+
+Preconditions: Staff hold warehouse permissions; the product exists; a valid reason and supporting reference document are provided.
+
+Success postconditions: Physical on-hand and available quantities are computed consistently, with before-and-after audit logs.
+
+Minimum guarantees: Invalid adjustments are not saved; physical stock never becomes negative or drops below active reserved quantities without prior resolution.
+
+\subsubsection*{Main Success Scenario}
+\begin{enumerate}
+\item Staff search for the product requiring adjustment.
+\item The system verifies permissions and displays physical stock, reserved quantity, available quantity, and data version.
+\item Staff enter the integer increase or decrease, reason, and reference document code.
+\item The system calculates projected stock and validates integer constraints and post-adjustment stock invariants.
+\item Staff review and confirm the adjustment.
+\item Within a single transaction, the system re-verifies the record version and reserved stock, updates inventory, and writes before/after audit logs.
+\item The system returns the updated quantities and the adjustment transaction ID.
+\end{enumerate}
+
+% Source PDF page 57
+\subsubsection*{UC08 Alternative and Exception Flows and Verification}
+A1 at steps 3-4: Missing reason, invalid format, or zero adjustment quantity: the system prompts for correction without recording changes.
+
+A2 at step 4 or 6: Post-adjustment physical stock would be negative or less than total active reservations: the system rejects the adjustment and routes the discrepancy to operations for coordination without unilaterally deleting customer reservations.
+
+A3 at step 6: Inventory or reservations changed due to a concurrent order: the system reloads the latest figures and requests re-confirmation at step 5.
+
+A4 at step 6: Duplicate submission with the same request key: the system returns the previously recorded adjustment without adding or subtracting a second time.
+
+A5 at step 6: Audit logging or inventory update fails: both operations roll back and the system reports that the adjustment did not succeed.
+
+\subsubsection*{Related Data and Rules}
+Product code, integer adjustment delta, reason, reference document, operator identity, and request key.
+
+Traceability: FR14; BR02, BR03, BR09; NFR06.
+
+\subsubsection*{Planned Acceptance Test Scenarios}
+TC08a: with physical stock 10 and reserved 3, a reduction of 2 yields physical stock 8 and available stock 5.
+
+TC08b: with the same initial state, a reduction of 8 is rejected because resulting physical stock 2 is less than reserved 3.
+
+TC08c: duplicate submission does not alter stock twice; a logging failure does not leave unsubstantiated stock changes.
+
+TC codes denote test cases derived from the specification rather than executed test results.
+
+\subsubsection*{Implementation Status}
+Inventory and reservation data structures exist; a full role-protected adjustment interface is not yet implemented.
+
+% Source PDF page 58
+\subsection{UC09 Process Order and Fulfillment}\label{sec-2-4-9}
+Specification level: User goal within the MOSA system.
+
+Goal: Fulfill an order in compliance with payment, inventory, and delivery conditions.
+
+Primary actor: A04 Operations Staff
+
+Supporting actors: A07 Shipping Carrier; A06 when reconciling payments
+
+Trigger: An order requires processing or a status update arrives from the shipping carrier.
+
+Preconditions: Staff hold appropriate permissions; the order exists; current status and history are verifiable.
+
+Success postconditions: The order transitions to the valid target status with recorded delivery evidence and operator audit history.
+
+Minimum guarantee: Do not skip statuses, do not deduct inventory twice, and do not record funds as collected solely because goods have been delivered.
+
+\subsubsection*{Main Success Scenario}
+\begin{enumerate}
+\item The staff filters orders requiring processing and selects an order.
+\item The system verifies permissions, status, reservations, and payment conditions; COD orders can be processed while funds remain uncollected.
+\item The staff verifies line items and delivery information and confirms item preparation.
+\item The system records the preparing status and audit log.
+\item The staff creates or enters the shipping waybill, inspects the package, and confirms handover.
+\item The system validates the status transition; records the handed-over status and consumes the reservation along with the inventory movement exactly once.
+\item Upon receiving a valid delivery outcome, the system or an authorized staff member updates the delivery status and history.
+\item The system publishes the status to the customer; COD funds are recorded as collected only when backed by separate reconciliation evidence.
+\end{enumerate}
+
+% Source PDF page 59
+\subsubsection*{UC09 Alternative, exception flows and verification}
+A1 at step 2: Prepaid order lacks a valid payment result: retain in awaiting-payment status, do not transition to preparing for delivery; open a reconciliation task if necessary.
+
+A2 at steps 2-3: Reservation expired or physical count shows stock shortage: halt execution, notify the warehouse department and customer; do not automatically confirm stock availability.
+
+A3 at step 5: Shipping carrier error or tracking code not yet issued: save the preparing status; allow re-entry once a valid code is available, and do not record as handed over.
+
+A4 at steps 6-7: Duplicate or out-of-order events: deduplicate by event ID and enforce status transition rules; do not revert from delivered back to in-transit.
+
+A5 at step 7: Delivery failed: record the reason and pending-handling status; record returned goods into inventory only after physical receipt, inspection, and documentation via UC08.
+
+\subsubsection*{Related Data and Rules}
+Order ID, order and payment statuses, reservation, waybill code, delivery outcome, timestamp, source, and event ID.
+
+Traceability: FR10-FR12; BR03, BR06, BR09; NFR04, NFR06.
+
+\subsubsection*{Planned Acceptance Test Scenarios}
+TC09a: unpaid prepaid orders cannot be handed over; valid COD orders are prepared while payment remains uncollected.
+
+TC09b: confirming handover twice consumes the reservation only once.
+
+TC09c: stale events do not revert status; failed delivery does not automatically increase stock.
+
+TC codes denote test cases derived from the specification rather than executed test results.
+
+\subsubsection*{Implementation Status}
+The current implementation includes initial order creation and statuses; shipping fulfillment, reconciliation, and staff permissions remain to be developed.
+
+% Source PDF page 60
+\subsection{UC10 Manage Accounts and Permissions}\label{sec-2-4-10}
+Specification level: User goal within the MOSA system.
+
+Goal: Grant and revoke permissions in alignment with assigned responsibilities.
+
+Primary Actor: A05 Administrator
+
+Supporting Actor: Staff member receiving permissions
+
+Trigger: A request arises to create an account, change roles, or lock an account.
+
+Preconditions: The administrator is authenticated and holds active administrative privileges.
+
+Success Postconditions: The account or role is updated; subsequent actions adhere to the updated permissions.
+
+Minimum guarantee: Prevent self-privilege escalation, preserve action history, and prevent losing the last active administrator.
+
+\subsubsection*{Main Success Scenario}
+\begin{enumerate}
+\item The administrator opens the account list.
+\item The system verifies administrative privileges.
+\item The administrator selects creating a new account, changing roles, or locking an account.
+\item The system displays the resulting permissions and validates administrative constraints.
+\item The administrator confirms the changes.
+\item The system records the account, roles, and audit log; revokes active sessions or re-verifies permissions as needed.
+\end{enumerate}
+
+% Source PDF page 61
+\subsubsection*{UC10 Alternative, exception flows and verification}
+A1 at step 2: Caller lacks permissions: reject on the server side, without relying on hidden UI buttons.
+
+A2 at step 4: Duplicate account identifier or invalid role: do not save and prompt for correction.
+
+A3 at step 4: Operation would remove the last active administrator: reject and require maintaining at least one active administrator account.
+
+A4 at step 6: Revoking permissions while the user has an active session: subsequent requests are rejected or the session is terminated per policy; do not wait for the user to log out manually.
+
+\subsubsection*{Related Data and Rules}
+Account ID, status, role set, data scope, approver, and modification timestamp.
+
+Traceability: FR15; BR09; NFR04.
+
+\subsubsection*{Planned Acceptance Test Scenarios}
+TC10a: a catalog staff member invoking the stock adjustment API is rejected.
+
+TC10b: locking the last active administrator is prevented.
+
+TC10c: revoked permissions can no longer be used on the very next request.
+
+TC codes denote test cases derived from the specification rather than executed test results.
+
+\subsubsection*{Implementation Status}
+Full authentication and RBAC are not yet implemented in the current build; this represents the target system specification.
+
+% Source PDF page 62
+\subsection{UC11 View Product Recommendations}\label{sec-2-4-11}
+Specification level: User goal within the MOSA system.
+
+Goal: Discover suitable alternatives or complementary items while viewing a product.
+
+Primary actor: A01 Customer
+
+Supporting Actor: No external AI actor in this model
+
+Trigger: The customer opens the recommendation section on the product detail page.
+
+Preconditions: Product context is available; permission to use the session profile has been determined.
+
+Success Postconditions: Up to K valid recommendations are displayed along with explanations; further selection remains under the customer's control.
+
+Minimum guarantee: Recommendation errors do not block purchasing; items are never automatically added to the cart, and disabled profiles are never accessed.
+
+\subsubsection*{Main Success Scenario}
+\begin{enumerate}
+\item The customer opens the product detail page and requests to view recommendations.
+\item The system determines the context and the consent status for profile usage.
+\item The system selects active candidate items that are in stock, satisfy price constraints, and do not duplicate the currently viewed product.
+\item The recommendation component ranks candidates based on product attributes and permitted session signals.
+\item The system re-verifies mandatory constraints and displays up to K products along with their recommendation reasons.
+\item When the recommendation block actually renders, the system logs a valid impression event; the customer may proceed to UC02 or submit feedback via UC12.
+\end{enumerate}
+
+% Source PDF page 63
+\subsubsection*{UC11 Alternative, exception flows and verification}
+A1 at step 2: No profile exists or the customer disabled personalization: rely solely on current context and do not construct a new profile.
+
+A2 at steps 3-5: Fewer than K candidates available: return fewer than K items without duplicating products or relaxing price or stock constraints.
+
+A3 at step 4: Recommendation service failure: serve a labeled fallback catalog list or hide the recommendation block; purchasing functionality continues uninterrupted.
+
+A4 at step 6: Duplicate event ID: record only once; simulated data must be flagged and segregated from production metrics.
+
+\subsubsection*{Related Data and Rules}
+Current product, customer-specified constraints, timestamp, personalization preference, and permitted pre-request events.
+
+Traceability: FR17-FR18; BR10-BR12; NFR08-NFR10; AIR01-AIR05.
+
+\subsubsection*{Planned Acceptance Test Scenarios}
+TC11a: all recommended items are active, in stock, satisfy filters, and contain no duplicate IDs.
+
+TC11b: disabling personalization still allows context-based recommendations without reading the session profile.
+
+TC11c: simulated recommendation service failure still allows viewing product details and using the shopping cart.
+
+TC codes denote test cases derived from the specification rather than executed test results.
+
+\subsubsection*{Implementation Status}
+A content-based baseline with context and opt-in session signals is implemented in Chapter 5. The stronger target contracts for centralized consent, hard price limits, and end-to-end deadlines remain outside this baseline.
+
+% Source PDF page 64
+\subsection{UC12 Submit Recommendation Feedback and Control Personalization}\label{sec-2-4-12}
+Specification level: User goal within the MOSA system.
+
+Goal: Adjust recommendation preferences and control how session data is utilized.
+
+Primary actor: A01 Customer
+
+Supporting actors: None
+
+Trigger: The customer marks an item as not interested, disables personalization, or deletes the session profile.
+
+Preconditions: A valid session exists; choices affect only the session or profile belonging to the customer.
+
+Success Postconditions: The preference is applied to subsequent recommendations; the profile is deleted upon customer request.
+
+Minimum guarantee: Does not affect existing orders, does not delete transaction documents, and does not alter other customers' profiles.
+
+\subsubsection*{Main Success Scenario}
+\begin{enumerate}
+\item The customer opens the recommendation controls or personalization privacy settings.
+\item The system displays the current settings and their scope of impact.
+\item The customer marks a product as not interested and confirms.
+\item The system verifies session ownership, records the minimal preference, and excludes the product from subsequent recommendations within the session.
+\item The system notifies the customer that the preference has been applied; the customer continues shopping.
+\end{enumerate}
+
+% Source PDF page 65
+\subsubsection*{UC12 Alternative, exception flows and verification}
+A1 at step 3: Customer disables personalization: cease reading and logging signals for profile construction; subsequent recommendations rely solely on context.
+
+A2 at step 3: Customer requests session profile deletion: explain the scope, obtain confirmation, and delete the profile data and associated caches; do not delete orders.
+
+A3 at step 4: Request targets another session or lacks authorization: reject without disclosing that profile.
+
+A4 at step 4: Saving preference or deleting profile fails to complete: report that the change could not be applied and allow retry; do not display a false success message.
+
+\subsubsection*{Related Data and Rules}
+Session ID, product ID (if feedback is item-specific), preference type, timestamp, and consent status.
+
+Traceability: FR19-FR20; BR10-BR12; NFR08-NFR10; AIR06.
+
+\subsubsection*{Planned Acceptance Test Scenarios}
+TC12a: marking an item as not interested excludes that exact product from the next recommendation request.
+
+TC12b: after disabling personalization, no new signals are used for profile construction.
+
+TC12c: deleting a profile does not delete orders and does not affect other sessions.
+
+TC codes denote test cases derived from the specification rather than executed test results.
+
+\subsubsection*{Implementation Status}
+Chapter 5 implements opt-in, dismiss, and clear/disable controls using a bounded signed-cookie profile. Central revocation and concurrent-tab guarantees require server-side session state.
+
+% Source PDF page 66
+\subsection{UC13 Manage Customer Profiles}\label{sec-2-4-13}
+Specification level: User goal within the MOSA system.
+
+Goal: Maintain accurate contact information and support lookup of customer service history.
+
+Primary Actor: A04 Operations and Customer Support Staff
+
+Supporting Actor: A01 provides and confirms information
+
+Trigger: Onboarding a new customer or receiving a request to update customer information.
+
+Preconditions: The staff member holds customer profile permissions; valid grounds exist for onboarding or verifying the update request.
+
+Success Postconditions: The profile has a unique ID, validated information, and an edit history; delivery snapshots on finalized orders remain unchanged.
+
+Minimum guarantee: Do not merge customer profiles solely due to matching names or phone numbers; do not expose profiles in public catalogs.
+
+\subsubsection*{Main Success Scenario}
+\begin{enumerate}
+\item The staff member opens the customer management area and searches using permitted criteria.
+\item The system verifies permissions and displays matching profiles with minimal necessary data.
+\item The staff member cross-checks with the customer to select an existing profile or create a new one if none exists.
+\item The staff member enters the name, contact details, and default address, and confirms the basis for the change.
+\item The system validates mandatory fields, formats, and potential duplicate indicators.
+\item The staff member reviews and saves the changes.
+\item The system records the profile and audit log; order history is linked via customer ID without modifying address snapshots on past orders.
+\end{enumerate}
+
+% Source PDF page 67
+\subsubsection*{UC13 Alternative, exception flows and verification}
+A1 at step 3 or 5: Suspected duplicate profile detected: flag for verification and do not auto- merge. Update only the positively verified profile.
+
+A2 at step 5: Invalid contact details or address: prompt to correct the respective fields while preserving the previously saved profile.
+
+A3 at steps 3-4: Requester identity cannot be verified: do not alter sensitive information; create a support ticket for further verification.
+
+A4 at step 7: Concurrent edits by two staff members: report a version conflict and require reconciliation rather than overwriting newer data.
+
+\subsubsection*{Related Data and Rules}
+Customer ID, name, contact details, default address, onboarding source, verification timestamp; order history and support tickets are referenced only.
+
+Traceability: FR21; UR09; BR13; NFR04, NFR11.
+
+\subsubsection*{Planned Acceptance Test Scenarios}
+TC13a: changing the default address does not alter the delivery address of finalized orders.
+
+TC13b: two customers with identical names are not auto-merged; unauthorized staff cannot read customer profiles.
+
+TC13c: every successful update logs the modifier, timestamp, and changed fields.
+
+TC codes denote test cases derived from the specification rather than executed test results.
+
+\subsubsection*{Implementation Status}
+Proposed extension. The existing Customers table supports order creation but is not yet equivalent to a full customer management module.
+
+% Source PDF page 68
+\subsection{UC14 Receive and Process Customer Feedback}\label{sec-2-4-14}
+Specification level: User goal within the MOSA system.
+
+Goal: Track a customer inquiry or complaint from initial receipt to final resolution.
+
+Primary Actor: A01 Customer (when submitting); A04 Operations Staff (when processing)
+
+Supporting Actor: A03 provides warehouse evidence; A08 monitors overdue tickets
+
+Trigger: A customer submits feedback regarding a product, order, or service.
+
+Preconditions: Feedback content and communication channel are provided; order-related feedback requires authorization verification before exposing order details.
+
+Success Postconditions: The ticket is assigned an ID, category, assignee, status, audit history, and resolution response delivered to the customer.
+
+Minimum guarantee: Submitted content is never lost; orders are not modified, refunded, or have reviews deleted solely based on an unverified complaint.
+
+\subsubsection*{Main Success Scenario}
+\begin{enumerate}
+\item The customer enters the feedback category, content, and associated order ID (if applicable).
+\item The system validates the content and order-related authorization, creating a new ticket with a tracking code.
+\item The operations staff receives and classifies the ticket, assigns a handler, and sets a response deadline based on priority.
+\item The staff member investigates order, shipping, or warehouse records, documenting progress and the proposed resolution.
+\item The staff member sends the resolution via the customer's chosen channel and updates the status to responded.
+\item The customer confirms resolution; the staff member closes the ticket and archives the complete history.
+\end{enumerate}
+
+% Source PDF page 69
+\subsubsection*{UC14 Alternative, exception flows and verification}
+A1 at steps 1-2: Missing required content or contact information: request additional details without creating a finalized ticket.
+
+A2 at steps 2-4: Unable to verify order ownership or insufficient evidence: transition to awaiting-information, specify required data, and do not disclose other customers' information.
+
+A3 at steps 3-4: Issue exceeds authority or becomes overdue: escalate to an authorized person and notify A08 while preserving the handover history.
+
+A4 at step 6: Customer disagrees with the resolution: reopen to in-progress status and record the reason; do not close silently. If the customer has not yet replied, keep in responded status rather than assuming customer confirmation.
+
+A5 at step 2: Suspected duplicate ticket: link to the existing ticket after verification while retaining the submission content and sender; do not auto-delete.
+
+\subsubsection*{Related Data and Rules}
+Ticket ID, customer or contact info, related order (if any), category, content, timestamp, assignee, deadline, and resolution outcome.
+
+Traceability: FR22; UR10; BR14; NFR04, NFR11.
+
+\subsubsection*{Planned Acceptance Test Scenarios}
+TC14a: creating a ticket returns an ID and new status; every assignee change is logged in history.
+
+TC14b: overdue tickets appear in the alert list; unauthorized users cannot view order details.
+
+TC14c: customer disagreement reopens the ticket; UC14 does not automatically change payment status to refunded.
+
+TC codes denote test cases derived from the specification rather than executed test results.
+
+\subsubsection*{Implementation Status}
+Proposed extension; no feedback ticket module exists in the current application. Distinct from UC12, which handles only recommendation feedback.
+
+% Source PDF page 70
+\subsection{UC15 View and Export Management Reports}\label{sec-2-4-15}
+Specification level: User goal within the MOSA system.
+
+Goal: Monitor sales, inventory, and service quality metrics by reporting period.
+
+Primary Actor: A08 Store Owner or Manager
+
+Supporting Actor: A04 verifies order and feedback metrics; A03 verifies inventory figures
+
+Trigger: The manager selects a reporting period or requests a data export.
+
+Preconditions: Authenticated with reporting privileges; source data contains valid timestamps and statuses.
+
+Success Postconditions: The report displays the period, filter criteria, cutoff timestamp, metrics, and drill-down links to source records.
+
+Minimum guarantee: Does not modify transactional data; reporting errors do not return fabricated zero values; data exports strictly respect permission scopes.
+
+\subsubsection*{Main Success Scenario}
+\begin{enumerate}
+\item The manager opens the reporting view and selects the period, product category, and target metrics.
+\item The system validates permissions, date range validity, and data scope.
+\item The system fixes the query cutoff timestamp and retrieves records matching the filter criteria.
+\item The system aggregates created orders by creation date, delivered goods value by delivery date, inventory at the cutoff timestamp, and feedback tickets by receipt date.
+\item The system displays the metrics, definitions, period, filters, and cutoff timestamp, allowing authorized drill-down into source record lists.
+\item The manager cross-checks the figures and selects export to CSV or XLSX.
+\item The system exports the data using the exact same filters and cutoff timestamp, strips unnecessary personal fields, and logs the export action.
+\end{enumerate}
+
+% Source PDF page 71
+\subsubsection*{UC15 Alternative, exception flows and verification}
+A1 at step 2: Start date is not prior to end date or scope is invalid: prompt for correction without executing the report.
+
+A2 at step 3: No valid records found: display "no data in period"; count metrics show 0, while ratios with a zero denominator display as undefined.
+
+A3 at steps 3-4: Data source failure or missing required statuses: report insufficient data rather than conflating with a zero-transaction period.
+
+A4 at steps 6-7: Export fails: retain the on-screen report view and allow retry; do not report a successful download.
+
+A5 at steps 3-7: New transactions occur while viewing: the export uses the same cutoff timestamp; refreshing updates and displays the new cutoff timestamp to prevent inconsistent comparisons.
+
+\subsubsection*{Related Data and Rules}
+Time interval [from, to), timezone Asia/Ho\_Chi\_Minh, product category, status, orders, order items, inventory, and feedback tickets.
+
+Traceability: FR23; UR11; BR15; NFR04, NFR11.
+
+\subsubsection*{Planned Acceptance Test Scenarios}
+TC15a: canceled orders are excluded from delivered goods value; timestamps falling exactly on the upper boundary belong to the subsequent period.
+
+TC15b: on-screen figures and exported files match under identical filters, cutoff timestamp, and aggregation rules.
+
+TC15c: division by zero returns undefined; unauthorized users are denied access to both viewing and exporting APIs.
+
+TC codes denote test cases derived from the specification rather than executed test results.
+
+\subsubsection*{Implementation Status}
+Proposed extension. Full management reporting dashboards and export capabilities are not yet implemented in the current application.
+
+\subsection{UC16 Submit and Update Product Reviews}\label{sec-2-4-16}
+Specification level: User goal within the MOSA system.
+
+Goal: Record post-purchase customer experiences accurately linked to the verified customer and product.
+
+Primary Actor: A01 Customer. Supporting Actor: none; A04 handles flagged content under a separate operational workflow.
+
+Trigger: The customer selects to review a delivered line item or edits their existing review.
+
+Preconditions: Customer identity or session authorization linked to the customer profile is verified; a delivered order line item belonging to the customer and referencing the product exists. A bare order ID alone is insufficient to grant review privileges.
+
+Success Postconditions: The review is created or updated under the rightful owner; the average rating is recalculated from published reviews; modification history is preserved.
+
+% Source PDF page 72
+Minimum guarantee: Errors do not create partial reviews, lose previously saved reviews, or alter order or payment records.
+
+\subsubsection*{Main Success Scenario}
+\begin{enumerate}
+\item The customer opens a delivered order and selects a product to review.
+\item The system verifies order ownership, delivered line item status, and any existing review for the customer-product pair.
+\item The system displays either a blank review form or the existing review content for editing.
+\item The customer selects an integer rating from 1 to 5, enters a comment, and confirms submission.
+\item The system validates that the rating is an integer, the comment is plain text, and the length does not exceed 2000 characters per the proposed configuration.
+\item The system saves the review linked to the customer, product, qualifying order line item, and timestamp; valid content is published. Saving the review and updating aggregate ratings must be consistent.
+\item The system displays the result, saved content, and updated aggregate rating; the customer may return to UC02.
+\end{enumerate}
+
+\subsubsection*{Alternative and exception flows}
+A1 at step 2: Unable to verify authorization, order not yet delivered, or product not in the order line items: reject submission, create no data, and do not disclose other customers' orders.
+
+A2 at step 2: Review already exists: switch to editing the existing review rather than creating a duplicate. If the customer repurchases the product, BR16 still applies.
+
+A3 at step 5: Rating outside 1-5, non-integer rating, or comment exceeding length limit: highlight the invalid field, preserve entered input, and return to step 4.
+
+A4 at step 6: Duplicate submission or concurrent requests: the unique customer-product constraint prevents duplicates; edit requests carrying a stale version must reload before saving.
+
+A5 at step 6: Error saving review or updating aggregate rating: roll back changes, notify that the review was not saved, and allow retry; do not report success.
+
+A6 post-publication: flagged content is reviewed by authorized staff; if hidden, the reason, handler, and timestamp must be logged, and the review excluded from the average rating. Order complaints are routed to UC14 without automatically altering payment status.
+
+\subsubsection*{Related Data and Rules}
+Review comprises review ID, customer, product, qualifying order line item, rating, comment, publicationStatus, version, createdAt, and updatedAt. Traceability: NV15 \ensuremath{\rightarrow} UR12 \ensuremath{\rightarrow} FR24 \ensuremath{\rightarrow} UC16 \ensuremath{\rightarrow} BR16; viewing reviews relates to UC02.
+
+\subsubsection*{Planned Acceptance Test Scenarios}
+TC16a: a customer with a delivered item submits a 5-star rating successfully; another customer using the same order ID is rejected.
+
+TC16b: ratings of 0, 6, and 4.5 are rejected; two concurrent submissions do not create two separate reviews.
+
+% Source PDF page 73
+TC16c: two published reviews rated 4 and 5 yield an average of 4.50; hiding the 5-star review updates the average to 4.00; if no published reviews remain, display "no reviews yet" rather than a 0 rating.
+
+TC16d: editing a review does not alter item price, quantity, order status, or payment amount. These test cases represent proposed acceptance criteria rather than executed test results.
+
+\subsubsection*{Implementation Status}
+Proposed extension derived from the Review class in the provided entity diagram. Creation, editing, and moderation of reviews are not yet confirmed in the current application.
+
+% Source PDF page 74
+\FloatBarrier
+\section{Guidelines for Drawing Activity and Swimlane Diagrams}\label{sec-2-5}
+The six diagrams below cover four customer use cases (UC01, UC03, UC04, UC05) and two operational use cases (UC08, UC09). Empty frames indicate placeholders for figures to be inserted by the author, not completed diagrams.
+
+In Visual Paradigm, create a UML Activity Diagram; use Activity Partitions for the swimlanes: Customer, MOSA System.
+
+Main flow to illustrate: Start \ensuremath{\rightarrow} select search modality \ensuremath{\rightarrow} enter query \ensuremath{\rightarrow} validate input \ensuremath{\rightarrow} determine filters \ensuremath{\rightarrow} search and filter \ensuremath{\rightarrow} display results \ensuremath{\rightarrow} end.
+
+Branches and guard conditions: After selecting modality, branch into text, voice, and image; voice search must pass through transcript review and confirmation. Input Decision [valid]/[invalid]; result [found]/[empty]; service [success]/[error]. The query refinement branch loops back to input.
+
+Use Initial Node, Action, Decision or Merge, and Activity Final nodes. Label outgoing edges with [guard conditions]; retry branches must loop back to the specific target step. Cross-reference step numbers and A- branches against the UC01 specification; do not use fork nodes for mutually exclusive alternatives.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-2-1.png}
+\caption{Activity diagram for UC01 Search Products}\label{fig-2-1}
+\end{figure}
+Insert a legible, proportionally scaled image, preferably in SVG or high-resolution PNG format. After inserting, remove the placeholder text inside the frame while retaining the figure caption and updating the list of figures.
+
+% Source PDF page 75
+\subsubsection*{Drawing guidelines for UC03}
+In Visual Paradigm, create a UML Activity Diagram; use Activity Partitions for the swimlanes: Customer, MOSA System.
+
+Main flow to illustrate: Start \ensuremath{\rightarrow} select add, update, or remove \ensuremath{\rightarrow} validate product and quantity \ensuremath{\rightarrow} update cart \ensuremath{\rightarrow} calculate provisional subtotal \ensuremath{\rightarrow} display cart \ensuremath{\rightarrow} choose continue shopping or checkout \ensuremath{\rightarrow} end.
+
+Branches and guard conditions: Quantity Decision [valid]/[invalid]; product [active]/[discontinued]; cart [empty]/[has items]. Removal is a distinct action. Checkout serves only as a transition point to UC04; do not depict stock reservation inside the cart diagram.
+
+Use Initial Node, Action, Decision or Merge, and Activity Final nodes. Label outgoing edges with [guard conditions]; retry branches must loop back to the specific target step. Cross-reference step numbers and A- branches against the UC03 specification; do not use fork nodes for mutually exclusive alternatives.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-2-2.png}
+\caption{Activity diagram for UC03 Manage Shopping Cart}\label{fig-2-2}
+\end{figure}
+Insert a legible, proportionally scaled image, preferably in SVG or high-resolution PNG format. After inserting, remove the placeholder text inside the frame while retaining the figure caption and updating the list of figures.
+
+% Source PDF page 76
+\subsubsection*{Drawing guidelines for UC04}
+In Visual Paradigm, create a UML Activity Diagram; use Activity Partitions for the swimlanes: Customer, MOSA System, Payment Gateway.
+
+Main flow to illustrate: Start \ensuremath{\rightarrow} read cart \ensuremath{\rightarrow} validate price and stock \ensuremath{\rightarrow} customer enters delivery details and selects payment method \ensuremath{\rightarrow} confirm total \ensuremath{\rightarrow} check idempotency key \ensuremath{\rightarrow} create order and reserve stock within a transaction \ensuremath{\rightarrow} return result.
+
+Branches and guard conditions: Decision [insufficient stock]/[sufficient stock], [price changed]/[unchanged], [invalid data]/[valid]. After stock reservation, branch into [COD] (confirm order with payment uncollected) and [prepaid] (create payment attempt, receive callback, and validate result). Any failure prior to commit must trigger a rollback. Duplicate submissions return the cached result.
+
+Use Initial Node, Action, Decision or Merge, and Activity Final nodes. Label outgoing edges with [guard conditions]; retry branches must loop back to the specific target step. Cross-reference step numbers and A- branches against the UC04 specification; do not use fork nodes for mutually exclusive alternatives.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-2-3.png}
+\caption{Swimlane diagram for UC04 Place Order and Payment}\label{fig-2-3}
+\end{figure}
+Insert a legible, proportionally scaled image, preferably in SVG or high-resolution PNG format. After inserting, remove the placeholder text inside the frame while retaining the figure caption and updating the list of figures.
+
+% Source PDF page 77
+\FloatBarrier
+\section{Requirements Traceability and Verification}\label{sec-2-6}
+\begin{table}[!htbp]
+\centering
+\caption{Requirements Traceability and Verification Matrix}\label{tab-2-10}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-2-10.pdf}
+\end{table}
+\subsubsection*{Verification Methodology}
+For each use case, execute the main flow and every alternative or exception branch, verifying both the response returned to the actor and the resulting persistent data state. Order placement and inventory test cases must additionally cover concurrent requests, duplicate submissions, and mid- transaction failures. Authorization test cases must invoke server-side endpoints directly rather than merely checking whether UI buttons are hidden.
+
+Test data preparation includes two distinct customers with separate orders, out-of-stock and single-unit-remaining products, carts with price changes, COD and prepaid orders across multiple statuses, on-time and overdue feedback tickets, and reports covering empty periods as well as date-boundary records. Document inputs, expected outputs, actual outputs, software version, environment, and verification evidence. Mark a test case as passed only after actual execution.
+
+Previous experimental results in Chapter 3 and implementation testing in Chapter 5 are valid strictly within their stated scope and datasets. One cannot infer that UC06-UC16 have passed acceptance testing merely because specifications or diagrams exist.
+
+% Source PDF page 78
+\FloatBarrier
+\section{Additional Functional Requirements and Business Rules for V2}\label{sec-2-7}
+Identifiers FR01-FR16 retain their V1 scope. The four new requirements below translate UR08 into verifiable system behavior. The Must priority applies to the V2 recommendation prototype and should not be construed as functionality already integrated into the transactional application.
+
+\begin{table}[!htbp]
+\centering
+\caption{Additional Functional Requirements for Recommendations}\label{tab-2-11}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-2-11.pdf}
+\end{table}
+Additional Business Rules functional
+
+BR10: Recommendations must include only active products with available stock greater than 0 that satisfy customer-defined constraints, excluding the currently viewed product, items already purchased within the permitted session, and duplicate product IDs. When a customer disables profile usage, historical signals must not be used for filtering or ranking, though current context and purchasing constraints remain enforced.
+
+BR11: When a session profile is unavailable, rely on current context; if the recommendation service fails or yields no valid candidates, return a labeled fallback catalog list or omit the recommendation block entirely. Never relax price limits or include out-of- stock items to fill K slots. BR12: Use only data recorded prior to the request timestamp; purchase signals from the order service must originate from an authenticated source; simulated events must never be mixed into real customer analytics reports.
+
+FR17 relates to UC11 and AIR01-AIR05; FR18 supports both UC11 and evaluation metrics; FR19-FR20 relate to UC12 and AIR06. AI and data requirements are specified in Sections 3.6-3.7 rather than treating algorithms as business requirements.
+
+% Source PDF page 79
+\FloatBarrier
+\section{Recommendation Quality and Acceptance Criteria}\label{sec-2-8}
+UC11 and UC12 are fully specified in Sections 2.4.11-2.4.12. Requirements FR17-FR20 and business rules BR10-BR12 in Section 2.7 remain in force; adding UC13-UC15 does not alter permission boundaries or the price and stock constraints governing recommendations.
+
+\begin{table}[!htbp]
+\centering
+\caption{Quality Criteria for the Recommendation Feature}\label{tab-2-13}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-2-13.pdf}
+\end{table}
+Recommendation traceability preserves the chain P07 \ensuremath{\rightarrow} BG06 \ensuremath{\rightarrow} UR08 \ensuremath{\rightarrow} FR17-FR20 \ensuremath{\rightarrow} UC11-UC12 \ensuremath{\rightarrow} AIR01-AIR06 and DR01-DR06. FR21-FR23 represent analytical extensions for customer management, feedback handling, and reporting, requiring a dedicated implementation roadmap. The acceptance criteria in Chapter 2 serve as verification targets rather than proof of completed implementation.
+
+% Source PDF page 80
+\FloatBarrier
+\section{Overall System Use Case Diagram}\label{sec-2-9}
+Create a UML Use Case Diagram featuring a system boundary box labeled "MOSA Information System". Place actors A01-A08 outside the boundary and the 15 use case ellipses UC01-UC15 inside. Position customer actors on the left, internal staff actors on the right, and payment and shipping systems along the bottom. The diagram may be split into separate customer and operational views if text becomes too small, provided the system boundary and identifiers remain consistent.
+
+Connect actors to use cases using associations per Table~\ref{tab-2-6}: A01 with UC01-UC06, UC11, UC12, UC14; A02 with UC07; A03 with UC08; A04 with UC09, UC13, UC14; A05 with UC10; A08 with UC15 and UC14 (in a supervisory role). A06 supports UC04 and UC09; A07 supports UC09. For warehouse support in UC09 or UC14, connect A03 only if direct system interaction occurs, not merely because offline communication takes place.
+
+Do not use <<include>> relationships merely to represent sequential ordering such as search \ensuremath{\rightarrow} view \ensuremath{\rightarrow} cart \ensuremath{\rightarrow} checkout. UC11 is an optional goal and may stand independently; if an <<extend>> relationship to UC02 is used, explicitly specify the extension point "recommendation block on product detail" and its activation condition. Separating actors for login or AI is not required.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-2-5.png}
+\caption{Overall use case diagram of the MOSA system}\label{fig-2-5}
+\end{figure}
+% Source PDF page 81
+\FloatBarrier
+\section{Transaction Domain Class Model}\label{sec-2-10}
+The model includes Customer, Order, OrderLine, Product, PaymentAttempt, and Shipment. These classes represent the buyer, an established transaction, order line items, product catalog data, payment attempts, and shipments. The relationships and multiplicities clarify how these entities are linked before transitioning to detailed storage design [4].
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-2-6.png}
+\caption{Domain class model for customer, order, and transaction}\label{fig-2-6}
+\end{figure}
+A Customer may have 0..* Orders; each Order belongs to exactly one Customer within the scope of this project. An Order contains 1..* OrderLines via a composition relationship represented by a filled diamond on the Order side. Each OrderLine references exactly one Product, whereas a Product may appear in multiple order lines.
+
+This relationship distinguishes shared catalog information from transaction-specific information.
+
+Order stores the order identifier, status, placement timestamp, delivery address, and total amount. OrderLine stores quantity and unitPriceAtConfirmation to preserve the confirmed quantity and unit price; subsequent changes to a Product's currentPrice do not alter historical transaction values. The diagram depicts unitPriceAtConfirmation and placedAt as String types; during data design, these must be normalized into appropriate monetary and timestamp data types, respectively. Total calculations must validate numeric values rather than performing arithmetic operations on unparsed strings.
+
+An Order may have 0..* PaymentAttempts to record payment trials, each with its own payment method, amount, and status. Retrying a payment does not create an additional order, and duplicate callbacks must not be recorded as multiple payment collections. An Order has at most one primary Shipment within the current scope; newly created orders may not yet have a shipment. Because the diagram does not depict inventory or stock reservation classes, stock availability rules continue to be governed by BR03, UC08, and the UC04 sequence diagram.
+
+% Source PDF page 82
+\FloatBarrier
+\section{Sequence Diagram for the Place Order Use Case}\label{sec-2-11}
+The following sequence specification describes the component interactions for realizing UC04. The lifelines include Customer, CheckoutPage, OrderController, OrderService, InventoryService, OrderRepository, InventoryRepository, and PaymentGateway. The repository lifelines may be consolidated into a single Database lifeline if horizontal space must be reduced, provided that the transaction boundary covering the order, order lines, and inventory reservation is explicitly indicated. The controller does not encapsulate all business rules on its own.
+
+\subsubsection*{Ordered Sequence of Messages to Depict}
+\begin{enumerate}
+\item Customer confirms the purchase on CheckoutPage. 2. CheckoutPage sends placeOrder(requestId, cart, delivery, method) to OrderController. 3. The Controller validates the input data and invokes OrderService. 4. The Service looks up prior results by requestId; use an alt fragment: [existing request with identical payload] return existing order / [duplicate key with different payload] reject request / [new request] proceed.
+\item In the new-request branch, the service verifies prices and begins a transaction. 6. InventoryService re-verifies available stock and records a conditional stock reservation. 7. OrderRepository persists the order and snapshotted line prices within the same transaction. 8. Use an alt fragment: [sufficient stock and write succeeded] commit / [insufficient stock or error] rollback and return a meaningful error. If prices have changed, return the updated total for customer re-confirmation before persisting.
+\item After committing, branch via an alt fragment: [COD] record order confirmation and uncollected payment status consistent with the persisted state / [prepaid] hold in pending-payment status, create a PaymentAttempt, and invoke PaymentGateway. 10. The callback returns to the endpoint to verify the source, orderId, amount, status, and idempotency event key; only a valid callback confirms the payment and order. The gateway does not hold an open database transaction while waiting for network responses.
+\end{enumerate}
+
+To avoid implying that the COD status is updated outside the transaction, determine the payment method in the new-request branch prior to persistence: a COD order is immediately saved with confirmed and unpaid status, whereas a prepaid order is saved as pending payment. Step 9 either returns the corresponding result or initiates the gateway request; it is not a separate commit that would compromise atomicity.
+
+\subsubsection*{Mandatory Branches for Verification}
+Include alt fragments for insufficient stock, price changes, duplicate requestId values, and payment methods. The callback requires an alt fragment for [valid and reservation active] / [duplicate] / [invalid or late arrival]; the duplicate branch returns the existing outcome, whereas the late branch routes the transaction to reconciliation. Use dashed arrows for return messages; activation bars must represent active processing duration only and must not extend across external customer or payment gateway wait times.
+
+% Source PDF page 83
+\FloatBarrier
+\section{Refining the Entity Class Model}\label{sec-2-12}
+This section cross-references the entity diagram comprising SearchFilter, SearchQuery, QueryMedia, SearchResult, Cart, CartItem, Product, ProductImage, Review, CustomerOrder, OrderItem, and Payment. The rules below specify the target design to ensure consistency with the business rules and use cases; they do not imply that the existing diagram or database has already been re-implemented.
+
+\subsection{Customer Identity and Ownership}\label{sec-2-12-1}
+Introduce Customer as a core business entity. One Customer has 0..* CustomerOrders and 0..* Reviews; each order and review belongs to exactly 1 Customer. A Customer profile does not strictly require a registered login account; guest buyers still require a profile identifier and a session-ownership verification mechanism aligned with UC04, UC05, and UC13.
+
+An identified customer's Cart belongs to a single Customer, whereas a guest cart is bound to a session identifier. At any given point in time, a cart must have a valid owner through one of these two mechanisms. Accessing a cart solely by cartId is prohibited. Each customer or session has at most one ACTIVE cart within a given channel scope; historical carts may be retained by status if required.
+
+A SearchQuery may be associated with 0..1 Customer when identified, but must always carry a session or request identifier for traceability. Authentication is not required merely to perform a search. Using query history for personalization adheres to UC12.
+
+\subsection{Relationships and Multiplicities}\label{sec-2-12-2}
+Cart 1  -  0..* CartItem; each CartItem belongs to exactly one Cart. Product 1  -  0..* CartItem. The (Cart, Product) pair must be unique because, within the current scope, each product code represents a single purchasable unit without multi-variant management.
+
+CustomerOrder 1  -  1..* OrderItem for formal orders; each OrderItem belongs to exactly one order and references exactly one Product. An empty cart is permitted, but creating an empty order is prohibited. Product price and name are snapshotted at confirmation time; catalog edits do not alter historical order lines.
+
+CustomerOrder 1  -  0..* Payment. In this model, a Payment represents a payment attempt or payment record, aligning with PaymentAttempt in the UC04 specification. Each Payment belongs to exactly one order and carries an idempotency key to prevent duplicate processing. Do not sum all attempt records to derive the collected amount. COD orders are confirmed prior to cash collection without generating a fictitious successful payment transaction.
+
+Product 1  -  0..* ProductImage and Product 1  -  0..* Review. Each image and review belongs to exactly one product. A published product requires at least one valid image according to catalog policy, with at most one primary image in its image set. A Review simultaneously belongs to exactly one Customer and references the corresponding order line as proof of purchase.
+
+SearchQuery 1  -  0..* SearchFilter, QueryMedia, and SearchResult; each child record belongs to exactly one query. Each SearchResult references exactly one Product. The (query, product) and (query, rank) pairs must be unique. A query returning zero results remains valid, and a text query does not require an associated media file.
+
+\subsection{Data Types and Invariants}\label{sec-2-12-3}
+BR17 CartItem and OrderItem quantities must be positive integers; prices, fees, and monetary amounts must be non-negative. The subtotal equals the sum of quantity \ensuremath{\times} confirmed unitPrice; totalAmount equals subtotal + shippingFee within a scope that excludes taxes and discounts. If adjustment items are introduced, both the formula and the UC04 specification must be updated
+
+% Source PDF page 84
+BR18 Use Boolean for isExplicit, isHard, wasRelaxed, isPrimary, and published when they represent strictly binary states. Status and method attributes must use well-defined enumerated value sets for CartStatus, OrderStatus, PaymentStatus, and PaymentMethod; these state sets must align with the entity lifecycles and branches in UC04-UC09.
+
+BR19 averageRating is an aggregate value computed from published Reviews, rounded to two decimal places for display; store the review count to distinguish unreviewed products. salesCount must be defined as the total quantity of delivered order lines and must not increment when items are added to a cart or when pending orders are created. If these metrics are precomputed and stored, a synchronization and reconciliation mechanism against source records is required.
+
+BR20 Do not hard-delete products that are referenced by existing order lines, as doing so would corrupt historical records; transition them to an inactive/discontinued sales status instead. Do not cascade-delete orders or payments when a customer profile is modified or deactivated. Use composition strictly when the part's lifecycle is genuinely bound to the whole, such as Cart- CartItem and CustomerOrder-OrderItem.
+
+\subsection{Diagram Adjustments and Specification Traceability}\label{sec-2-12-4}
+Rename Cart2, Product2, Payment2, and Review2 to Cart, Product, Payment, and Review, standardizing on PascalCase class names. In the analysis class diagram, use business-named associations instead of fk\_... attributes, and remove ORM Persistable stereotypes and unnecessary technical artifacts. Retain ORM mapping details in a dedicated design model when needed for implementation.
+
+UC02 reads published Product, ProductImage, and Review records. UC03 manages Cart and CartItem under customer or session authorization, enforcing BR17. UC04 creates a CustomerOrder, at least one OrderItem, and Payment attempt records according to the selected method, enforcing BR17-BR18. UC07 governs the primary image and sales publication status. UC13 manages Customer profiles; UC16 creates and updates Reviews under BR16; UC15 reads only metrics with explicit definitions and verifiable sources under BR19.
+
+In the target use case model, actor A01 submits UC16 reviews and UC02 presents public reviews. Do not use an include relationship between placing an order and submitting a review, because a review does not occur during every order placement. When drawing the UC16 activity diagram, use two swimlanes - Customer and MOSA System - and depict the branches for authorization, delivery verification, data validation, and successful persistence in strict accordance with the specification.
+
+The supplementary verification suite must cover two customers, an empty cart, a product without images, multiple payment attempts for a single order, an order with at least one line item, and both published and hidden reviews. Verify ownership enforcement, duplicate cart-line prevention, empty-order blocking, price snapshotting, duplicate callbacks, and metric recalculation. This constitutes a design verification plan and does not claim completed acceptance testing.
+

@@ -1,0 +1,266 @@
+% Source PDF page 84
+\chapter{AI In E-Commerce}\label{chap-3}
+\noindent\textbf{Evidence boundary.} The survey, synthetic sessions, illustrative ranking results, and archived test counts in this chapter are retained from the source manuscript. They are not new observations or independently reproduced evaluation results. The current runnable recommendation baseline and its verified checks are described in Chapter~\ref{chap-5}.
+
+\FloatBarrier
+\section{AI Application Objectives and Selected Functionality}\label{sec-3-1}
+This chapter analyzes the addition of a content-based and in-session behavioral product recommendation feature for the project's e-commerce system. Customers can receive a relevant list of alternatives while browsing a product without having to formulate a new search query. Multimodal search continues to address explicitly expressed customer needs, whereas the recommender supports option discovery when needs are not yet fully articulated.
+
+Course guidelines on AI integration require tracing from a business problem through functional requirements, AI requirements, data requirements, and processing components [5, pp. 6-8]. Consequently, the selected functionality must link directly to P07, BG06, and UR08
+% Source PDF page 85
+customers find better products; practical utility must be validated through user surveys and task-based evaluations.
+
+\begin{table}[!htbp]
+\centering
+\caption{Comparison of candidate AI enhancements beyond search}\label{tab-3-1}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-3-1.pdf}
+\end{table}
+Content-based recommendation leverages the attributes of products a customer has shown interest in to identify similar items [8]. This approach is well suited to sparse-interaction environments, though it carries a risk of category overspecialization and depends heavily on catalog description quality. This study employs a baseline TF-IDF model to illustrate the computation mechanics and does not claim to have trained a predictive purchase model.
+
+The deliverables of this chapter encompass survey design, sample data analysis, AI requirements specification, interaction flows, an illustrative calculation, and an evaluation plan. Conclusions regarding real customers can only be drawn after collecting appropriate empirical data. The synthetic session dataset serves solely to verify pipeline mechanics and does not constitute market evidence.
+
+% Source PDF page 86
+\FloatBarrier
+\section{Shopping Behavior Survey Design}\label{sec-3-2}
+The objective of the survey is to determine how customers discover products, which information drives their selection decisions, and under what circumstances a recommendation list proves helpful. The survey also investigates user attitudes toward behavioral tracking and the ability to opt out of personalization. Merely asking whether respondents "like AI" does not provide an adequate foundation for defining system requirements.
+
+\subsubsection*{Target Population and Participant Recruitment}
+The proposed plan is to pilot-test the questionnaire with 3-5 individuals first, and subsequently recruit approximately 30 participants aged 18 or older who have shopped online within the past three months. This represents the planned sample size for an exploratory academic exercise rather than an already completed survey count. Convenience sampling may be used, provided that the recruitment channels, number of invitations sent, number of valid responses, and generalizability limitations are transparently documented.
+
+The questionnaire does not collect names, phone numbers, physical addresses, order IDs, or personal photographs. Participants are informed of the academic purpose of the study and may skip questions or discontinue participation at any time. Questions regarding personal experience ask only for general descriptions, and open-ended responses are screened to remove any personally identifiable information prior to aggregation.
+
+\subsubsection*{Data Collection and Quality Control Procedure}
+Prior to distributing the questionnaire, pilot-test how respondents interpret the terms "recommendation," "personalization," and "in-session behavior." After piloting, retain identical question codes whenever item wording remains unchanged to ensure result traceability. During collection, record missing responses explicitly as missing rather than recoding blank items as neutral opinions. Duplicate submissions and contradictory responses must be screened according to predefined validation rules.
+
+\begin{table}[!htbp]
+\centering
+\caption{Survey variables and planned analysis methods}\label{tab-3-2}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-3-2.pdf}
+\end{table}
+For multiple-response questions, total percentages may exceed 100\%, with the denominator defined as the number of respondents answering that specific item. Because the questionnaire has not yet been administered, no empirical frequency tables are reported. The following sections present the proposed questionnaire instrument and separately analyze the existing prototype sample data.
+
+% Source PDF page 87
+\FloatBarrier
+\section{Proposed Survey Questionnaire}\label{sec-3-3}
+Purpose: To investigate how shoppers discover products and their preferences regarding product recommendations in an online store. Estimated completion time: 4-6 minutes. Participation is voluntary, no personally identifiable information is collected, and responses are aggregated solely for a course project report. Respondents proceed only if they consent to this stated purpose.
+
+\begin{table}[!htbp]
+\centering
+\caption{Customer survey questionnaire items}\label{tab-3-3}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-3-3.pdf}
+\end{table}
+Upon data collection, items Q04 and Q05 validate problem P07; items Q06-Q09 inform the placement, content, and explanation format specified in FR17-FR19; and items Q10-Q11 inform FR20 and data retention policies. Self-reported preferences do not substitute for behavioral usage logs: a respondent who expresses a favorable view of recommendations may still ignore them during an actual shopping task.
+
+In addition to the questionnaire, a short observational task is proposed in which participants inspect a product and select an alternative option. Observers record task completion, stated selection rationale, and any need for assistance, without recording video or audio unless necessary. Findings from this observational task are reported separately from the questionnaire results.
+
+% Source PDF page 88
+\FloatBarrier
+\section{Inventory and Analysis of Existing Data}\label{sec-3-4}
+The analytical data sources are products.json and orders.json from prototype A6 V02 [6]. A recalculation performed on October 21, 2026 shows that the catalog contains 12 products across 5 categories, of which 11 products have a stock level greater than 0, totaling 142 units in stock. These figures describe the instructional sample dataset and do not reflect the scale of a production storefront.
+
+\begin{table}[!htbp]
+\centering
+\caption{Summary statistics of the sample catalog and orders}\label{tab-3-4}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-3-4.pdf}
+\end{table}
+Customer C001 has two orders totaling 165 price units, while C002 has one order of 80 price units. Because only a single order has reached the Delivered status, not all order lines can be interpreted as completed purchases. Nor can stable personal preferences be inferred from just two orders placed by C001. These sample orders serve to verify product-customer relational linkage rather than to form a collaborative filtering training set.
+
+\subsubsection*{Gaps for Behavioral Analysis}
+The existing dataset lacks impressions, page views, clicks, add-to-cart events, recommendation feedback, and interaction timestamps. Without a session-level denominator, real customer conversion rates cannot be calculated. Furthermore, the absence of historical stock and pricing logs makes it impossible to distinguish low demand from lost sales caused by stockouts.
+
+Consequently, this study prioritizes leveraging product catalog attributes first while specifying session-level behavioral logging under DR01-DR06. All quantitative behavioral analyses in Section 3.5 are explicitly isolated within a purpose-built synthetic dataset. Those results verify metric definitions and calculation logic rather than validating P07 through empirical observation.
+
+% Source PDF page 89
+\FloatBarrier
+\section{Behavioral Analysis on Synthetic Scenarios}\label{sec-3-5}
+To verify behavioral logging and funnel mechanics, eight synthetic sessions (SYN01- SYN08) comprising 22 interaction events were constructed. Each session contains two product views; four sessions include an add-to-cart event; and two of those four include a simulated purchase event. No human survey respondents correspond to the SYN identifiers, and these synthetic sessions must not be merged with the three sample orders to fabricate customer histories.
+
+\begin{table}[!htbp]
+\centering
+\caption{Behavioral funnel across 8 synthetic sessions}\label{tab-3-5}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-3-5.pdf}
+\end{table}
+Counting at the session level prevents repeated views within a single visit from arbitrarily inflating the denominator. The 25\% rate is an artifact of the synthetic fixture construction rather than a measure of commercial sales performance. Similarly, a simulated purchase event in the fixture file does not represent a verified payment transaction. In production operation, purchase signals must be confirmed by the order service in accordance with transaction rules.
+
+\subsubsection*{Scenarios Requiring Survey and Task Validation}
+In SYN01, the session views P01 and P11, adds P11 to the cart, and completes a simulated purchase. Prior to checkout, a reasonable hypothesis is that the shopper is comparing similar footwear options. In SYN02, the session views P05 and P06 and adds P06 to the cart without purchasing; while similar bag recommendations can be tested here, one cannot conclude that the shopper abandoned the cart due to price. Survey item Q05 or post-task interviews are required to identify the underlying reason.
+
+Two sessions browsing electronics and backpacks serve as a reminder that shoppers cannot all be assigned to the footwear category simply because footwear has the largest item count. Labels such as "actively comparing" represent situational hypotheses rather than machine-learned clusters or permanent user traits.
+
+Based on these scenarios, the design prioritizes recommending similar products on the product detail page with in-session updates. Cross-sell ("frequently bought together") recommendations are deferred because multi-line orders are insufficient to validate complementary item relationships, and lexical similarity alone does not prove co-purchase behavior. The session fixture file is stored separately with the source tag synthetic\_fixture to ensure calculation traceability [12].
+
+% Source PDF page 90
+\FloatBarrier
+\section{Requirements Specification for the AI Component}\label{sec-3-6}
+The recommender component receives the customer's current browsing context, constructs an in-session profile when permitted, and ranks eligible candidate products by relevance. The output consists of at most K products accompanied by explanation reason codes. In our illustration, K is set to 3 as a trial configuration rather than a permanent user interface constraint.
+
+\begin{table}[!htbp]
+\centering
+\caption{AI requirements for the recommendation feature}\label{tab-3-6}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-3-6.pdf}
+\end{table}
+These requirements operationalize FR17-FR20 without mandating a neural network architecture or an external AI vendor. Course materials distinguish system-level AI requirements from model-selection details [5, pp. 14-15]. The baseline model presented in Section 3.8 serves as a concrete, verifiable realization of these requirements.
+
+\subsubsection*{Business Inputs and Outputs}
+Inputs comprise request\_id, the currently viewed product, user-specified filter constraints, the request timestamp, and the session profiling consent flag. When permitted, validated in- session interaction signals are also supplied. Outputs comprise an ordered list of product\_id values, ranks, reason codes, the active mode (personalized or fallback), and the model/catalog version identifier. Internal similarity scores may be retained strictly for diagnostic inspection.
+
+Core business services retain sole authority over pricing, inventory availability, and access control. The AI component is prohibited from autonomously adding items to carts, placing orders, or modifying quantities. When the recommendation list is empty, the customer can still view the product detail page and use search normally. Because this component resides inside the system boundary, no external actor named "AI" is added to the actor catalog A01-A07.
+
+% Source PDF page 91
+\FloatBarrier
+\section{Behavioral Data and Processing Lifecycle}\label{sec-3-7}
+Event logging must serve a specific analytical question. To determine whether recommendations are actually used, the telemetry schema must distinguish among the system generating a candidate list, the user interface visibly rendering that list, and the customer clicking a specific slot. Counting backend API invocations alone fails to provide a valid denominator for click-through rate calculations.
+
+\begin{table}[!htbp]
+\centering
+\caption{Minimum data schema for analytics and recommendation}\label{tab-3-7}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-3-7.pdf}
+\end{table}
+DR01 requires valid product identifiers; DR02 mandates event schema validation and deduplication by event\_id; DR03 restricts inference inputs strictly to events occurring prior to the request timestamp; DR04 requires persisting the user's data-usage preference state; DR05 mandates strict separation between production and synthetic datasets; and DR06 requires linking outputs to model versions to support discrepancy audits.
+
+\subsubsection*{Proposed Retention and Update Policies}
+Session-scoped personalization profiling is the default policy for the prototype scope. It is proposed that session profiles be purged upon session termination or after a maximum of 24 hours of inactivity; this threshold must be finalized prior to collecting live user data. Retaining interaction events over longer horizons for offline evaluation requires a distinct stated purpose, an explicit retention period, and a deletion mechanism rather than implicitly inheriting in-session consent.
+
+Delivery addresses, payment credentials, personal photographs, and raw audio recordings are never collected for the recommender, as these data categories are unnecessary for the selected computation method. Whenever product descriptions or sales statuses change, product feature representations are rebuilt; whenever only stock quantities change, the eligibility filter layer updates immediately without awaiting model retraining.
+
+% Source PDF page 92
+\FloatBarrier
+\section{Content-Based and Session-Profile Recommendation Method}\label{sec-3-8}
+The baseline model represents each product using its name, brand, category, color, and description. The concatenated text is lowercased, tokenized into words, and transformed into TF-IDF vectors across the 12 catalog products. This approach extracts statistical text features from catalog metadata rather than training a predictive model on historical purchase behavior. The normalized TF-IDF formulation follows the standard scikit-learn specification [9].
+
+\subsubsection*{Product and Session Profile Representation}
+For term t and product i, let tf(t,i) denote the term frequency, df(t) denote the number of products containing term t, and N denote the total number of products. Compute idf(t) = ln((1 + N)/(1 + df(t))) + 1 and v(i,t) = tf(t,i) \ensuremath{\times} idf(t), then normalize each product vector to unit Euclidean length. The product\_id identifier is excluded from the feature text.
+
+The session profile vector h is computed as the weighted sum of the normalized feature vectors of interacted products, subsequently normalized to unit length. The illustrative configuration assigns weights of 1 for a product view, 3 for an add-to-cart event, and 5 for a simulated purchase. These weights represent configurable baseline hypotheses rather than parameters optimized on empirical customer data. The relevance score s(h,i) is the dot product of the two unit-normalized vectors, which is equivalent to cosine similarity for non-zero vectors.
+
+\begin{table}[!htbp]
+\centering
+\caption{Separation between AI scoring computation and business rules}\label{tab-3-8}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-3-8.pdf}
+\end{table}
+In the illustrative calculation, the minimum score threshold is set to 0.10. This threshold serves solely to filter out nearly unrelated candidates and must not be interpreted as a 10\% purchase probability. When fewer than K eligible candidates exceed the threshold, the system returns fewer than K items rather than padding the list with arbitrary products. Both the threshold and interaction weights must be calibrated on a validation set prior to final evaluation.
+
+Future iterations may compare semantic embeddings or collaborative filtering once sufficient interaction data is available. A more complex model must not be declared superior unless evaluated against the exact same candidate pool, temporal split, and evaluation metrics. Because the current baseline relies on English product descriptions, it does not yet demonstrate cross-lingual capability on Vietnamese descriptions.
+
+% Source PDF page 93
+\FloatBarrier
+\section{Illustrative Recommendation on the Project Catalog}\label{sec-3-9}
+Consider session SYN01 at the moment after viewing P01, viewing P11, and adding P11 to the cart, but prior to the simulated purchase event. The session profile is constructed using strictly these three preceding signals. The currently viewed product is P11, with a user- specified price cap of 120 sample currency units. P11 is excluded from the candidate pool as the active item, and P04 is excluded because its stock equals 0. Future purchase events are strictly excluded from profile construction to prevent data leakage [12].
+
+\begin{table}[!htbp]
+\centering
+\caption{Illustrative ranking results for session SYN01}\label{tab-3-9}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-3-9.pdf}
+\end{table}
+The reported scores reflect a deterministic recalculation performed on October 21, 2026 over the fixed sample catalog and do not represent purchase probabilities. Previously viewed product P01 remains eligible to appear because the filtering rule excludes only the currently viewed product, already purchased items, and invalid/out-of-stock items; supporting side-by- side re-evaluation of previously viewed options is an intended design goal. Excluding all previously viewed items would require modifying BR10 and re-verifying the pipeline.
+
+\subsubsection*{Constrained Candidate Pool Scenario}
+For session SYN02 - which viewed P05 and P06 and added P06 to the cart, with P06 as the currently viewed item and a price limit of 100 - candidate P05 achieves a similarity score of 0.6506. All other candidates score below the 0.10 threshold, leaving a single product in the recommendation list. Returning a single valid item honestly reflects the small catalog size; the system must not attach a "frequently bought together" label to an item that merely shares a few descriptive keywords.
+
+\subsubsection*{Value and Limitations of the Illustration}
+These two scenarios verify profile construction, constraint filtering, and similarity scoring mechanics. They do not yield a valid Precision@3 benchmark because no independent ground-truth relevance labels exist. Moreover, constructing synthetic scenarios around assumed category preferences naturally favors a content-based scorer; favorable illustrative scores must not be used to justify production model selection.
+
+An explanation label such as "shares the same color and category as the item you just viewed" must be backed by verified catalog attribute matches. Explanations claiming "many shoppers like you also bought this" are prohibited because the underlying algorithm does not utilize collaborative cross-user purchase records. Display explanations are generated deterministically from verified shared attributes without requiring a generative language model.
+
+% Source PDF page 94
+\FloatBarrier
+\section{Integrating the Recommendation Component into the System}\label{sec-3-10}
+Within the system boundary, responsibilities are separated across event collection, session profile management, the recommendation service, and the catalog service. The search service continues to process explicit user queries, whereas the recommendation service processes browsing context. Although both components share access to product catalog data, they serve distinct objectives and consume different inputs. This architecture defines functional responsibilities without locking in a specific implementation framework or deployment platform [5, pp. 9-12].
+
+\begin{table}[!htbp]
+\centering
+\caption{Interaction flow for UC11 View Recommendations}\label{tab-3-10}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-3-10.pdf}
+\end{table}
+\subsubsection*{UC11 Specification}
+Primary Actor: A01 Customer. Trigger: Opening a product detail page or requesting a refresh of the recommendation widget. Preconditions: The product catalog is readable and a valid browsing context exists; user authentication is not required for context-based recommendations. Postconditions: A valid recommendation list or an appropriate message/fallback list is displayed, without modifying the cart, orders, or inventory reservations.
+
+The main flow follows Table~\ref{tab-3-10}. If the customer has opted out of session profiling, the system skips history retrieval and relies solely on the current item context or a non- personalized fallback list. If the AI service encounters an error, rendering of the product detail page must not be blocked. If stock levels change after recommendations are displayed, stock re-verification upon add-to-cart and checkout remains mandatory, as the recommender never reserves inventory.
+
+The recommendation widget is not a mandatory included step of UC02: customers can still complete product detail inspection even when no recommendations are available. The AI module is not modeled as an external actor in this architecture. The payment gateway and shipping partner retain their respective external actor roles A06-A07 and do not receive behavioral telemetry for recommendation generation.
+
+% Source PDF page 95
+\FloatBarrier
+\section{Recommendation Feedback and Exception Handling}\label{sec-3-11}
+UC12 enables actor A01 to control their personalization experience: marking a specific recommendation as irrelevant, disabling profile-based personalization, or clearing the active session profile. When the customer disables profiling, subsequent requests bypass interaction history; when the customer clears the profile, the system deletes the active session profile within the disclosed scope. This control must not be misinterpreted as deleting formal order transaction records, which are governed by an independent legal and accounting lifecycle.
+
+The main flow consists of the customer selecting a control action, the system verifying session scope and authorization, updating the data-usage preference state, confirming the action to the user, and regenerating the recommendation list if necessary. Duplicate submissions of the same request are handled idempotently without creating duplicate feedback records. If persisting an opt-out preference fails, the system reports the error transparently and temporarily suspends profile usage rather than returning a false success message.
+
+\begin{table}[!htbp]
+\centering
+\caption{Exceptions and fallback mechanisms}\label{tab-3-11}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-3-11.pdf}
+\end{table}
+The proposed recommendation timeout limit is 500 ms at the business layer of the target application. This is an acceptance parameter that must be measured under load; it is not a measurement of the local computation in this thesis. The user interface needs its own loading timeout to avoid infinite retries when the service fails.
+
+The “not relevant” feedback expresses a local signal. It should not be inferred that the customer dislikes the entire product category. When real data becomes available, it is necessary to evaluate how to utilize this signal and the ability to restore preferences. Catalog Staff A02 inspects incorrect attributes; A05 controls role-based permissions and must not read private session histories merely to assist operations.
+
+% Source PDF page 96
+\FloatBarrier
+\section{Recommendation Quality Evaluation Plan}\label{sec-3-12}
+Technical evaluation and business evaluation must be separated [5, pp. 18-19]. A mathematically correct computation does not prove that users find it useful. Observational results from legacy systems may also be influenced by display position; the absence of a click does not automatically imply dislike [11].
+
+\subsubsection*{Temporal Data Splitting}
+When real data is available, use the early period to train or construct features, the subsequent period to select configurations, and the final period for testing. All profiles, popularity statistics, and candidate catalogs must be frozen at the exact prediction timestamp. Purchases made on a later day must not be used to compute recommendations for an earlier day. Research on data leakage recommends respecting a global timeline in recommender evaluation [10].
+
+\begin{table}[!htbp]
+\centering
+\caption{Evaluation Metrics and Usage Conditions}\label{tab-3-12}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-3-12.pdf}
+\end{table}
+It is proposed to compare a rule-based catalog baseline, item-to-item recommendations based on the currently viewed product, and session-profile recommendations. All approaches must use the same price and stock eligibility conditions, the same cutoff K, and the same test set. If fewer than K items are returned, reported Precision@K is still divided by K, and the returned list length is reported alongside it to avoid masking result-shortfall rates.
+
+Task-based user testing measures the ability to select suitable items and the rationale behind selections. Online experiments should only be conducted after sufficient traffic is available and sample sizes are calculated according to the minimum detectable effect. Currently, there are no independent relevance labels or real users; therefore, Precision@3, CTR lift, or conversion rate improvements are not reported.
+
+% Source PDF page 97
+\FloatBarrier
+\section{Illustrative Test Results and Evidence Limitations}\label{sec-3-13}
+The illustrative recommender verification was executed on the 12-product catalog and simulated sessions described in Section 3.5. All ten technical checks below passed during the test run on October 21, 2026 [12]. These are processing-condition checks, not a validation of relevance with real customers.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Archived recommendation constraint checks, reported in the source manuscript}\label{tab-3-13}
+\begin{tabularx}{\linewidth}{@{}Yr p{.22\linewidth}@{}}\toprule
+Constraint group & Cases & Archived result\\\midrule
+Exclude out-of-stock and current products; enforce the price limit. & 3 & Pass 3/3\\
+No duplicate identifiers; at most K results; deterministic tie-breaking. & 3 & Pass 3/3\\
+Fallback without a profile; disabled profiling is history-independent. & 2 & Pass 2/2\\
+Exclude already purchased items; return empty when no candidate qualifies. & 2 & Pass 2/2\\\midrule
+Total constraint checks & 10 & Pass 10/10\\\bottomrule
+\end{tabularx}
+\end{table}
+The “at most K” check does not require always returning a full K items. Case SYN02 returning a single item that exceeds the threshold is a valid outcome. The profile opt-out check compares the entire eligible list against a history-free invocation, helping detect whether items are still being filtered out based on history after a customer declines personalization.
+
+\subsubsection*{Distinction from V1 Search Results}
+The search evaluation.json suite contains 12 evaluation queries, of which 10 achieved the expected top-1 match, equivalent to 83.33\% on that specific dataset. The two cases “trainers” and “shooes” did not pass. This evaluation is distinct from the 12 unit tests for processing conditions described in V1. Passing 12 unit tests must not be restated as “100\% AI accuracy”.
+
+The search benchmark results saved from the previous run comprise 200 local requests with a p95 latency of approximately 0.73 ms. This figure must not be cited as the latency of the recommender or the web application. This chapter does not perform end-to-end load testing, network-loss testing, or concurrency verification.
+
+Current evidence supports the conclusion that the baseline model executes the ranking computation and satisfies the tested conditions. There is no basis to conclude increased sales, higher customer satisfaction, purchase prediction, or explanations for cart abandonment. Such claims require dedicated data and separate evaluation designs.
+
+% Source PDF page 98
+\FloatBarrier
+\section{Data Risks and the Role of Humans}\label{sec-3-14}
+The system infers interest levels from interactions but does not fully know the customer's underlying intent. A view event might represent a comparison, a purchase on someone else's behalf, or an accidental click. Consequently, the profile serves only as a signal for the current session, not a conclusion about personality, income, or sensitive user attributes.
+
+\begin{table}[!htbp]
+\centering
+\caption{Risks and Control Measures}\label{tab-3-14}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-3-14.pdf}
+\end{table}
+Catalog Staff A02 corrects product attributes; Warehouse Staff A03 verifies inventory; A05 manages permissions and role-based access control. Customers retain the right to ignore recommendations, submit feedback, and disable personalization. The AI component is never granted autonomous authority to execute purchases, process payments, or modify customer information.
+
+During operational monitoring, report the empty-list rate, fallback usage rate, service error rate, and exposure distribution of displayed products. Biases or anomalies must be confirmed using both technical logs and task-based user tests. Data collection scope must not be expanded automatically merely because model quality is suboptimal.
+
+Data retention policies and access privileges must be confirmed by the deploying organization prior to actual data collection. This section defines design requirements for the thesis project and does not assert that the system fulfills all legal obligations. Deleting a session profile does not alter transactional records that are governed by separate retention purposes.
+
+% Source PDF page 99
+\FloatBarrier
+\section{Requirements Traceability and Chapter 3 Conclusion}\label{sec-3-15}
+The extensions introduced across Chapters 1-2 establish a clear traceability path from product discovery needs to software behaviors and verification checks. Adding the recommender does not alter the core responsibilities of price confirmation, stock verification, or order protection. The model merely proposes options; the customer decides whether to proceed with a transaction.
+
+\begin{table}[!htbp]
+\centering
+\caption{Traceability Matrix for the Supplementary AI Component}\label{tab-3-15}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-3-15.pdf}
+\end{table}

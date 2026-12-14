@@ -12,7 +12,7 @@ from src.infrastructure.product_repository import ProductRepository
 
 def normalize(value: str | None) -> str:
     value = value or ""
-    decomposed = unicodedata.normalize("NFD", value.lower())
+    decomposed = unicodedata.normalize("NFD", value.lower().replace("đ", "d"))
     without_accents = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
     return re.sub(r"[^a-z0-9]+", " ", without_accents).strip()
 

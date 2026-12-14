@@ -1,5 +1,11 @@
 # Trạng thái chuyển từ thiết kế sang cài đặt
 
+## Bản demo chỉnh sửa 14/12/2026
+
+Đã bổ sung `RecommendationService` (TF-IDF/cosine, context và opt-in session), UI opt-in/dismiss/xóa lịch sử, xác nhận transcript voice và sửa chuẩn hóa chữ đ. Bộ unit/API tests hiện có 21 ca, tất cả đạt; log mới ở `evidence/unit-tests.txt`. LaTeX và hướng dẫn PC/laptop nằm trong `thesis/` và `GETTING_STARTED_VI.md`.
+
+Session là cookie có chữ ký, không phải server-side consent registry. Budget 500 ms là kiểm tra hợp tác trong ranking loop, chưa phải deadline toàn API. Docker engine và trình duyệt headless không khởi chạy được trong môi trường chỉnh sửa, nên chưa tái kiểm chứng SQL Server hoặc UI end-to-end. Phần dưới được giữ làm lịch sử của baseline, không phải trạng thái mới của recommender.
+
 Cập nhật: 04/11/2026
 
 ## Phạm vi đã cài đặt

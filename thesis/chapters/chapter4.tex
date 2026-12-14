@@ -1,0 +1,328 @@
+% Source PDF page 100
+\chapter{System Design}\label{chap-4}
+\noindent\textbf{Design evidence boundary.} This chapter preserves the target design and historical evidence described in the source manuscript. The reported 21-table design database, 46 generated declarations, and 10 illustrative tests are separate artifacts from the recovered Flask/SQL Server implementation. They were not available for re-execution in this revision. Chapter~\ref{chap-5} reports the code and tests actually available.
+
+Chapter 4 translates the requirements from Chapter 2 and the recommendation component from Chapter 3 into class designs, data models, system architecture, and code skeletons. The design continues to target a single storefront, a single inventory source, one primary shipment per order, and two payment methods (COD and prepaid). Multi-warehouse management, size variants, and automated refunds are not added.
+
+The design preserves identifiers UC01-UC12, FR01-FR20, and BR01-BR12. Search, recommendation, and transaction processing read from the same catalog but hold distinct responsibilities. Recommendation scores do not determine product prices, sellable quantities, or payment statuses. Python and SQLite are selected for the illustrative design prototype; this represents the implementation choice for this chapter.
+
+\FloatBarrier
+\section{Analysis-Level Class Diagram}\label{sec-4-1}
+\subsection{Transactional Domain Classes}\label{sec-4-1-1}
+The model inherits Customer, Order, OrderLine, Product, PaymentAttempt, and Shipment from Figure~\ref{fig-2-6}. Additional classes clarify shopping carts, inventory balances, stock reservations, and payment events; at the analysis level, Controller and Repository classes are not yet introduced into the business domain.
+
+\begin{table}[!htbp]
+\centering
+\caption{Transactional Analysis Classes}\label{tab-4-1}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-4-1.pdf}
+\end{table}
+% Source PDF page 101
+\subsection{Product Discovery Classes and Business Relationships}\label{sec-4-1-2}
+ShoppingSession represents a browsing session identified by a random token. A session may not yet be linked to an authenticated customer. BehaviorEvent records the minimal interaction events permitted for collection. RecommendationRequest captures the context and preference revision at the time of request; RecommendationItem records the product, rank, score, and reason code. The personalization opt-in choice resides inside ShoppingSession so that every request must verify consent before utilizing interaction history.
+
+\begin{table}[!htbp]
+\centering
+\caption{Relationships and Multiplicities of the Analysis Model}\label{tab-4-2}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-4-2.pdf}
+\end{table}
+A filled diamond is placed on the whole side when representing UML composition; this notation should not be conflated with physical database cascade deletion rules. OrderLine records must be retained alongside Order history. Discontinued Product records are preserved to maintain referential integrity. Minimum multiplicities and cross-table totals must be enforced by application services when writing data.
+
+% Source PDF page 102
+\subsection{Analysis Class Diagrams}\label{sec-4-1-3}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-4-1a.png}
+\caption{Analysis Class Diagram for Transactions and Inventory}\label{fig-4-1a}
+\end{figure}
+A Customer places an Order; an Order is composed of OrderLine items that capture the quantity, product name, and unit price at confirmation. Cart represents temporary selections, while StockReservation links an order to a product to protect reserved stock. A newly created order may not yet have a payment attempt or shipment.
+
+Each cart has exactly one owner, either a Customer or a ShoppingSession. A Product has at most one InventoryBalance within the single-inventory-source scope; any sellable product must have an inventory record. PaymentAttempt is separated from PaymentEvent to distinguish transaction retries from duplicate webhook notifications.
+
+% Source PDF page 103
+\subsubsection*{Analysis Class Diagram for Sessions and Recommendations}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-4-1b.png}
+\caption{Analysis Class Diagram for Behavioral Sessions and Recommendations}\label{fig-4-1b}
+\end{figure}
+A ShoppingSession has multiple RecommendationRequest instances; each request belongs to exactly one session. Each request references has-context to a single Product, while a Product can serve as the context for many requests. These multiplicities are kept consistent with the foreign keys in the relational data model.
+
+RecommendationRequest is composed of RecommendationItem entries, each referencing a product. A BehaviorEvent belongs to a session and may optionally reference a recommendation item or a purchase order depending on the event type. When personalization is disabled, subsequent requests exclude session history from both scoring and already- purchased product filtering. The returned list contains at most K unique product codes.
+
+% Source PDF page 104
+\FloatBarrier
+\section{Data Model}\label{sec-4-2}
+\subsection{Conventions and Class-to-Table Mapping}\label{sec-4-2-1}
+The relational schema consists of 21 tables. Core entities have dedicated primary identifiers; the many-to-many User-Role relationship is resolved via user\_roles. The Product-Order relationship is realized through order\_lines because each purchase line carries its own quantity and historical unit price. Category, brand, and color remain single-valued product attributes within the current scope; hierarchical category trees and multi-color product variants are not created.
+
+PK denotes primary key, FK denotes foreign key, UQ denotes unique constraint, and NN denotes not null. Identifiers and strings are stored as TEXT; quantities, boolean flags, ranks, and monetary amounts are stored as INTEGER; recommendation scores are stored as REAL and must not be interpreted as probabilities. Timestamps are stored as TEXT in ISO 8601 UTC format (e.g., 2026-10-27T00:00:00Z); application services normalize and validate formats prior to persistence.
+
+Monetary columns use the \_minor suffix: 100 minor units equal 1 unit of the sample DEMO currency. For example, the value 120 in Chapter 3 is stored as 12000; values are not automatically converted into Vietnamese Dong. Real-world deployment requires confirming the ISO currency code and decimal precision. The confirmed unit price is copied into order\_lines rather than recalculated from current catalog prices.
+
+\begin{table}[!htbp]
+\centering
+\caption{Account, Catalog, and Inventory Tables}\label{tab-4-3}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-4-3.pdf}
+\end{table}
+% Source PDF page 105
+\subsection{Data Dictionary for Carts and Transactions}\label{sec-4-2-2}
+\begin{table}[!htbp]
+\centering
+\caption{Shopping Cart, Order, and Reservation Tables}\label{tab-4-4}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-4-4.pdf}
+\end{table}
+The shipping address and contact details on orders represent a confirmed snapshot of the transaction. Subsequent updates to a customer's profile contact information do not alter historical order records. product\_name\_snapshot supports historical line-item display, while product\_id preserves the catalog reference. These duplicated values are intentional snapshots designed to safeguard transactional history.
+
+request\_fingerprint stores a cryptographic hash of the normalized checkout payload. Resubmitting the same idempotency key with identical payload content returns the existing order, whereas reusing an old key with altered content is rejected. Because the input payload contains shipping addresses, the hash and payload metadata must be governed as transactional data and excluded from behavioral analytics logs.
+
+% Source PDF page 106
+\subsubsection*{Data Dictionary for Payments, Shipments, and Sessions}
+\begin{table}[!htbp]
+\centering
+\caption{Integration and Recommendation Data Tables}\label{tab-4-5}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-4-5.pdf}
+\end{table}
+The complete list of columns, data types, default values, and SQL DDL statements is provided in database/schema.sql. The application service must verify that the product\_id on a behavior event matches the referenced recommendation item; the composite FK guarantees that the rank exists for that request but does not enforce product matching. Genuine purchase signals are generated exclusively by the order service following a valid business state transition, never accepted directly from the browser.
+
+% Source PDF page 107
+\subsection{Inter-Table Relationships and Normalization}\label{sec-4-2-3}
+\begin{table}[!htbp]
+\centering
+\caption{Foreign Keys and Data Preservation Rules}\label{tab-4-6}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-4-6.pdf}
+\end{table}
+Every cell stores an atomic value; lists of product codes are never stored in a single Order column. Product-specific attributes reside in products, while transaction-specific attributes reside in order\_lines. Associative tables resolve many-to-many relationships. Order totals and reserved stock quantities are persisted to support operational processing, but because they are derived values, they must be updated within the exact same database transaction as the records that generate them.
+
+ON DELETE CASCADE is applied to session-scoped records and shopping cart items. Deleting a session cascades to its behavior events, recommendation requests, and recommendation items, but never deletes orders. Transactional history must never be deleted simply because a product is discontinued or a user account is disabled. In SQLite, PRAGMA foreign\_keys=ON must be explicitly enabled on every database connection; defining FK clauses in the SQL file alone is insufficient to guarantee runtime enforcement.
+
+% Source PDF page 108
+\subsection{Transactional Constraints and Data Lifecycle}\label{sec-4-2-4}
+\subsubsection*{Order Placement and Stock Reservation}
+CheckoutService opens a write transaction, checks the idempotency key, reloads product records, and compares current catalog prices against the prices confirmed by the customer. Creating the order, inserting order lines, incrementing reserved stock, and recording StockReservation entries must commit atomically. The stock update statement enforces the condition on\_hand - reserved \ensuremath{\geq} quantity; if any single line item lacks sufficient stock, the entire transaction is rolled back. An order identifier generated prior to commit must not be displayed to the user as a completed order.
+
+\begin{code}
+UPDATE inventory_balances
+SET reserved = reserved + ?, version = version + 1
+WHERE product_id = ? AND on_hand - reserved >= ?;
+\end{code}
+
+The illustrative implementation uses BEGIN IMMEDIATE to acquire a write lock before executing the read-validate-write sequence. Because SQLite permits only one concurrent write transaction, busy or timeout errors must be handled via retryable responses carrying the same request\_id rather than automatically generating a new key. Scaling to higher concurrency requires re-evaluating the database engine and locking strategy; load capacity must not be extrapolated from this prototype.
+
+\subsubsection*{Payment and Fulfillment}
+A COD order may transition to CONFIRMED while its payment\_status remains UNPAID. A prepaid order stays in PENDING\_PAYMENT until a callback is verified for authentic source, order reference, monetary amount, currency, and an active stock reservation. PaymentEvent records are persisted by provider key and event ID before applying state transitions once within a transaction. Out-of-order or stale notifications do not roll back order states; payment callbacks arriving after reservation expiry transition the order to REVIEW for manual operational reconciliation.
+
+Upon carrier handoff, each ACTIVE reservation transitions to CONSUMED exactly once, simultaneously decrementing both on\_hand and reserved by quantity. Upon eligible cancellation or expiration, the reservation transitions to RELEASED or EXPIRED and only decrements reserved. The write statement must verify the prior reservation status inline so that two concurrent processes cannot release or consume the same reservation twice. The 15- minute reservation window in the code is an illustrative parameter requiring business confirmation, not an empirically surveyed rule.
+
+\subsubsection*{Recommendation Sessions and Derived Data}
+The service reads only events whose occurred\_at timestamp precedes requested\_at, belonging to the same session, and permitted by the active consent setting. Disabling personalization increments preference\_revision, removing session history from both ranking calculations and purchased-item exclusions; any cache key must incorporate this preference revision. After scoring, the service re-verifies preference\_revision before returning results to handle opt-outs occurring mid-computation. Clearing a profile must purge derived data and invalidate caches; session expiration or the 24-hour inactivity limit is a design proposal from Section 3.7 that requires confirmation before production use.
+
+% Source PDF page 109
+\subsection{SQL Constraints and Service Responsibilities}\label{sec-4-2-5}
+While the database schema defines storage structure, overall use case correctness depends equally on transactional boundaries and authorization checks. The responsibility mapping below aligns relational schema constraints with service-layer operational design.
+
+\begin{table}[!htbp]
+\centering
+\caption{Database-Level Constraints and Service-Level Responsibilities}\label{tab-4-7}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-4-7.pdf}
+\end{table}
+The expiration job only releases ACTIVE reservations belonging to PENDING\_PAYMENT orders that have not received valid payment confirmation. CONFIRMED orders - including COD orders awaiting cash collection - are not released merely because expires\_at has passed. Upon carrier handoff, on\_hand and reserved are decremented simultaneously, and the reservation transitions to CONSUMED exactly once. Upon eligible cancellation, only reserved is decremented and the reservation transitions to RELEASED.
+
+A payment callback arriving after its stock reservation has already been released must transition the order to REVIEW for reconciliation; the system must neither automatically resurrect the reservation nor confirm an under-stocked order. The current design scope does not include automated refunds. Application services always commit internal database state before issuing outbound network calls to external providers.
+
+% Source PDF page 110
+\subsection{Entity-Relationship Diagrams}\label{sec-4-2-6}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-4-2a.png}
+\caption{Catalog, Product Image, and Inventory Data Model}\label{fig-4-2a}
+\end{figure}
+The catalog and warehouse table groups connect via product\_id. Because inventory\_balances.product\_id serves as both PK and FK, each product has at most one inventory balance record. inventory\_adjustments logs the actor, reason, and timestamp of stock adjustments. Blocks marked [ref] repeat reference tables for visual clarity without creating additional database tables.
+% Source PDF page 111
+cart\_items, order\_lines, and stock\_reservations realize relationships that carry their own payload attributes. Composite primary keys prevent duplicate line items, while order lines preserve historical unit prices. Crow's foot multiplicities on the ERD reflect SQL constraints; the rule that a valid order must contain at least one line item is enforced by the application service prior to commit.
+
+% Source PDF page 112
+\subsection{Database Instantiation and Verification Evidence}\label{sec-4-2-7}
+Executing schema.sql generated chapter4\_demo.db containing all 21 tables. The test fixture includes three DEMO products, one simulated customer profile, five roles, and one simulated browsing session; it does not replace the 12-product catalog from Chapter 3. Sample user accounts are disabled by default. Automated tests instantiate isolated database instances for each test case.
+
+python code/illustrative/database/create\_database.py my\_chapter4.db python -m unittest discover -s code/illustrative/tests -v
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-4-3a.png}
+\caption{Generated SQLite Table List and Schema Inspection}\label{fig-4-3a}
+\end{figure}
+The inspection script opens the database file in read-only mode and retrieves structural metadata directly via sqlite3. The left pane lists the 21 tables; the right pane displays column names, data types, PK flags, and NOT NULL constraints for the orders table. A cryptographic file hash ensures traceability to the exact inspected database artifact.
+
+% Source PDF page 113
+\subsubsection*{Integrity Verification and Sample Inventory Results}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-4-3b.png}
+\caption{Foreign Key Check, Integrity Check, and Sample Inventory Results}\label{fig-4-3b}
+\end{figure}
+The archived inspection snapshot reports 21 tables, enabled foreign keys, zero foreign-key violations, and a successful integrity check. It illustrates available stock calculated as on-hand quantity minus reserved quantity. The corresponding database artifact was not available for independent re-execution in this revision.
+
+These checks verify schema structure and the explicitly tested runtime conditions; they do not substitute for end-to-end acceptance testing, production access control reviews, backup recovery drills, or high-concurrency load testing. The database creation script refuses to overwrite an existing file so that verification runs remain reproducible on clean artifacts.
+
+% Source PDF page 114
+\FloatBarrier
+\section{Design-Level Class Diagram}\label{sec-4-3}
+\subsection{Refinement of Data Types and Domain Methods}\label{sec-4-3-1}
+The design model refines attribute types, visibility modifiers, domain methods, and orchestration classes. unitPriceAtConfirmation is no longer a plain String as in Figure~\ref{fig-2-6}; it uses the Money value object containing an integer amount\_minor and a currency code. placedAt is represented as a timezone-aware timestamp in application code and serialized to UTC ISO 8601 upon persistence. Attributes prefixed with - are private; methods prefixed with + are public.
+
+\begin{table}[!htbp]
+\centering
+\caption{Attributes and Methods of Domain Design Classes}\label{tab-4-8}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-4-8.pdf}
+\end{table}
+The illustrative implementation in code/illustrative defines Money, Product, OrderLine, Order, InventoryBalance, ShoppingSession, and RecommendationItem with the specified domain logic. Meanwhile, code/generated contains the complete structural declarations for all 18 domain types derived from the design model, with generated method bodies left as stubs. Cross-table coordination belongs to Service and UnitOfWork classes; a single entity method never substitutes for a database transaction.
+
+% Source PDF page 115
+\subsection{Orchestration Classes and Integration Contracts}\label{sec-4-3-2}
+\begin{table}[!htbp]
+\centering
+\caption{Application Services and Dependency Interfaces}\label{tab-4-9}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-4-9.pdf}
+\end{table}
+Port interfaces are defined using Python Protocol classes and contain neither SQL statements nor UI framework dependencies. Adapters for search, recommendation, catalog, session, and external partners are declared in the generated code package; they do not yet contain full integration logic. SQL statements in the illustrative checkout module bind parameters separately from query strings via the sqlite3 API. The 500 ms recommendation timeout and fallback behavior must be tested once concrete adapters are wired.
+
+% Source PDF page 116
+\subsection{Operation Preconditions and Postconditions}\label{sec-4-3-3}
+\begin{table}[!htbp]
+\centering
+\caption{Operation Contracts and Responsibility Assignment}\label{tab-4-10}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-4-10.pdf}
+\end{table}
+Operations with cross-table side effects are orchestrated by application services within a transaction, whereas entity methods enforce only local invariants. The table specifies design contracts. Services represented as structural stubs in the generated code must still be fully implemented and tested before connecting to live external providers.
+
+% Source PDF page 117
+\subsection{Design Class Diagrams}\label{sec-4-3-4}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-4-4a.png}
+\caption{Design Class Diagram for Order Checkout and Persistence}\label{fig-4-4a}
+\end{figure}
+CheckoutController invokes CheckoutService using a verified customer scope. UnitOfWork defines the transactional boundary and CheckoutStore defines the persistence contract, while SqliteUnitOfWork and SqliteCheckoutStore implement those two contracts. Order aggregates OrderLine instances and uses Money to represent monetary values.
+
+% Source PDF page 118
+\subsubsection*{Design Class Diagram for Search, Recommendation, and Integrations}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-4-4b.png}
+\caption{Design Class Diagram for Search, Recommendation, and Integrations}\label{fig-4-4b}
+\end{figure}
+SearchService depends on SearchPort. RecommendationService depends on ProductRepository, SessionRepository, and RecommenderPort, operating on ShoppingSession state and RecommendationItem objects. SessionService governs profile consent preferences, while payment and shipping ports serve as pluggable provider boundaries.
+
+The remaining six adapters are declared as structural skeletons in the code generation model. Their method signatures and realization relationships document the intended architecture, but must not be cited as evidence that an AI engine or external partner API has already been connected.
+
+% Source PDF page 119
+\FloatBarrier
+\section{Layered Architecture and Inter-Class Relationships}\label{sec-4-4}
+\subsection{Package Responsibility Assignment}\label{sec-4-4-1}
+\begin{table}[!htbp]
+\centering
+\caption{Package Class Ownership and Dependency Direction}\label{tab-4-11}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-4-11.pdf}
+\end{table}
+The three core architectural responsibilities are presentation, application/business logic, and infrastructure. The domain model and port interfaces are separated into dedicated source packages to enforce dependency inversion; this modularization does not imply that they must be deployed as separate networked microservices. A single Python process can host all packages in the illustrative design.
+
+At runtime, an application Service invokes an adapter instance through its port interface. In source code, the infrastructure package depends on contracts defined in application.ports; the application layer never imports SqliteUnitOfWork directly. The bootstrap module wires concrete implementations at a single composition root, ensuring that swapping an adapter does not require modifying OrderLine domain rules.
+
+% Source PDF page 120
+\subsubsection*{Layered Architecture and Object Composition Root}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{assets/figure-4-5.png}
+\caption{Layered Architecture and Inter-Package Dependencies}\label{fig-4-5}
+\end{figure}
+Dashed arrows represent source-level or contract dependencies pointing toward the depended-upon component. Solid blue lines represent data persistence or external partner integrations. SQLite resides in the data layer; the search and recommendation engines act as internal adapters; payment gateways and shipping carriers are external systems.
+
+The structural adapters group contains only skeleton declarations in code/generated; engine wiring, webhook signature verification, timeout enforcement, and error handling belong to subsequent implementation phases. Both the architecture diagram and the package ownership table reference model/design\_model.json.
+
+% Source PDF page 121
+\subsection{State Coordination and Authorization Flows}\label{sec-4-4-2}
+UC04 flows through CheckoutController, AuthorizationService, CheckoutService, UnitOfWork, and CheckoutStore. The controller verifies that the authenticated principal matches the target customer\_id; the service receives the customer-confirmed quantities and prices, reloads current prices from Product records, and reserves stock within a single transaction. The presentation layer has no authority to directly assign CONFIRMED status to a prepaid order. Outbound network calls to the payment gateway occur strictly after transaction commit so database locks are not held while awaiting external partners; if the network call fails, the order retains its identifier and status for reconciliation.
+
+UC11 flows through RecommendationController and RecommendationService. The service retrieves context, inspects session consent preferences, loads eligible events preceding the request timestamp when permitted, invokes the ranker, filters out invalid candidates, and re- verifies catalog eligibility and session consent revision before returning. Empty results or timeouts never block rendering of the product detail page. An impression event is logged only when the UI actually renders the list; click and dismiss events must bind to the exact request\_id and rank. Implementing these runtime steps is the next phase beyond the generated code skeleton.
+
+\begin{table}[!htbp]
+\centering
+\caption{Transaction States and Transition Conditions}\label{tab-4-12}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-4-12.pdf}
+\end{table}
+A02 manages the product catalog; A03 adjusts inventory; A04 processes orders and shipments; A05 administers roles and permissions. A01 may only read and manipulate resources owned by their own account. A06-A07 authenticate as supporting external systems. The AI component is granted no privileges to modify inventory, alter orders, or inspect private customer histories. Audit logs capture the actor, target entity, timestamp, and outcome without copying behavioral interaction streams into long-term archival storage.
+
+% Source PDF page 122
+\FloatBarrier
+\section{Code Skeleton Generation from Design Architecture}\label{sec-4-5}
+\subsection{Mapping the Design Model to Code Structure}\label{sec-4-5-1}
+The Python code generator reads model/design\_model.json, which explicitly specifies class names, target packages, attributes, types, method signatures, and realized interfaces. Domain entities, application services, and port contracts mirror the design class diagrams, while six structural adapters make the integration boundaries from Figure~\ref{fig-4-5} explicit. Every navigable association is selected intentionally rather than mechanically generating fields for every UML connector line.
+
+\begin{table}[!htbp]
+\centering
+\caption{Design-to-Code Mapping and Generator Limitations}\label{tab-4-13}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-4-13.pdf}
+\end{table}
+code/generated is a mechanical artifact whose method bodies contain NotImplementedError or Protocol ellipsis (...) placeholders. code/illustrative maintains the hand-written, tested checkout prototype separately. The code generator must not be described as having automatically synthesized complete business logic or a production-ready storefront.
+
+% Source PDF page 123
+\subsection{Code Generation Results and Structural Verification}\label{sec-4-5-2}
+\begin{table}[!htbp]
+\centering
+\caption{Generated Class and Interface Declaration Results}\label{tab-4-14}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-4-14.pdf}
+\end{table}
+The generation run produced 46 declarations across 7 source modules, with package \_\_init\_\_.py files counted separately. All six classifier-bearing modules imported cleanly, and bootstrap serves as the remaining composition module. The model hash and class-to-file mapping are recorded in evidence/generation\_manifest.json, while command execution output is saved in evidence/generation.log.
+
+Syntax and import checks confirm that the generated Python modules load cleanly at a structural level. They do not verify the 500 ms timeout, ranking relevance, access control enforcement, or live partner integrations. The ten functional test cases apply specifically to code/illustrative and must not be attributed to the unimplemented skeleton methods.
+
+% Source PDF page 124
+\subsection{Representative Contracts and Illustrative Implementation}\label{sec-4-5-3}
+\begin{code}
+class CheckoutStore(Protocol):
+    def find_request(self, customer_id: str,
+                     request_id: str) -> object: ...
+    def get_product(self, product_id: str) -> Product: ...
+    def reserve(self, order_id: str, product_id: str,
+                quantity: int, expires_at: str) -> None: ...
+
+class UnitOfWork(Protocol):
+    store: CheckoutStore
+    def __enter__(self) -> UnitOfWork: ...
+    def __exit__(self, exc_type, exc, tb) -> bool | None: ...
+\end{code}
+
+The reserve method signature defines only the persistence contract. In code/illustrative, SqliteCheckoutStore executes the conditional SQL update shown below, inspects the affected row count, and raises an exception when available stock is insufficient. UnitOfWork rolls back the entire transaction if any single line item fails reservation, preventing partial order commits.
+
+\begin{code}
+UPDATE inventory_balances
+SET reserved = reserved + ?, version = version + 1
+WHERE product_id = ? AND on_hand - reserved >= ?;
+\end{code}
+
+The illustrative CheckoutService normalizes duplicate lines, compares the price just confirmed by the customer, checks request\_fingerprint, and then records the order, lines, reservations, and audit logs within the same connection. This is a separately written processing body, not presented as an automatically generated result from the diagram.
+
+The model uses minor-unit integer currency types and UTC timestamps as in Section 4.2.1. Dataclasses and annotations help express the data structure; they do not replace validation, authorization, or security mechanisms. Encapsulation visibility markers in UML and access conventions in Python must be verified when implementing each class.
+
+% Source PDF page 125
+\subsection{Design Verification and Requirements Traceability}\label{sec-4-5-4}
+The illustrative portion was syntax-checked and executed across 10 unittest cases on an isolated database for each test. The generated code portion was separately verified using compileall and by importing six classifier modules. The sample database was verified with integrity\_check and foreign\_key\_check. The results below apply only to the executed conditions and do not replace end-to-end testing or the AI evaluation of Chapter 3.
+
+\begin{table}[!htbp]
+\centering
+\caption{Checks Performed on the Code Skeleton}\label{tab-4-15}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-4-15.pdf}
+\end{table}
+\begin{table}[!htbp]
+\centering
+\caption{Traceability from Requirements to Design}\label{tab-4-16}
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{assets/table-4-16.pdf}
+\end{table}
+% Source PDF page 126
+\subsection{Design Conclusions and Implementation Limitations}\label{sec-4-5-5}
+The design has established the domain classes, 21 relational tables, service contracts, layer boundaries, and package structure. The illustrative checkout component demonstrates price locking, atomic stock reservation, and duplicate submission prevention. The session and recommendation models preserve the requirement of using only permitted history at the valid point in time with versioned records for reconciliation. Engine integration, authentication, external partners, and user interfaces belong to the subsequent implementation phase.
+
+The original manuscript describes class models, ERD views, database verification outputs, and package architecture under the same target design scope. Only the supplied diagrams and evidence images are reproduced here. The schema contains 21 tables; the code model contains 46 class/interface declarations. The two counts reflect different artifact types: services, controllers, ports, and adapters do not require dedicated tables.
+
+The next implementation phase must complete authentication and authorization, the reservation lifecycle, payment callbacks and reconciliation, and then connect the search/recommendation engines through ports. Testing network failures, late callbacks, concurrent inventory write contention, derived data deletion, and backup recovery requires dedicated evidence. Structural verification results or the 10 illustrative test cases must not be used to infer AI accuracy or business effectiveness.
+

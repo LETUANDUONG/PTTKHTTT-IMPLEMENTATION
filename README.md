@@ -1,5 +1,7 @@
 # MOSA Stationery — Multimodal Product Search
 
+**Bản chỉnh sửa 14/12/2026:** đã thêm gợi ý TF-IDF theo phiên có opt-in, xác nhận transcript giọng nói, 21 kiểm thử, bản LaTeX và GitHub Actions. Xem [hướng dẫn PC/laptop và LaTeX](GETTING_STARTED_VI.md). Mô tả dưới đây được giữ từ bản baseline; trạng thái mới được ghi trong hướng dẫn và Chương 5 mới.
+
 Website văn phòng phẩm chạy cục bộ, lấy cảm hứng từ nhịp bố cục của ADCBook nhưng dùng nhận diện, nội dung và mã nguồn riêng. Ứng dụng hỗ trợ tìm sản phẩm bằng văn bản, giọng nói hoặc hình ảnh và có thể chạy trọn bộ bằng Docker Compose.
 
 ## Tính năng

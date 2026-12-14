@@ -56,7 +56,9 @@
 
           <div id="voicePanel" class="search-panel voice-panel" data-panel="voice">
             <button id="voiceButton" class="voice-button" type="button" aria-label="Bắt đầu thu giọng nói"><span>●</span></button>
-            <div><b id="voiceStatus">Chạm micro và nói điều bạn cần tìm</b><p id="voiceTranscript">Hỗ trợ nhận dạng tiếng Việt trên Chrome/Edge.</p></div>
+            <div><b id="voiceStatus">Chạm micro và nói điều bạn cần tìm</b><p id="voiceTranscript">Hỗ trợ nhận dạng tiếng Việt trên Chrome/Edge.</p>
+              <form id="voiceConfirmForm"><label for="voiceQuery">Kiểm tra nội dung trước khi tìm</label><input id="voiceQuery" type="search" placeholder="Bạn cũng có thể nhập trực tiếp" required><button type="submit">Tìm nội dung này</button></form>
+            </div>
           </div>
 
           <form id="imageForm" class="search-panel image-panel" data-panel="image">
@@ -119,6 +121,11 @@
       </div>
       <div class="product-grid" id="productGrid" aria-live="polite"></div>
       <div class="empty-state" id="emptyState" hidden><span>⌕</span><h3>Chưa tìm thấy sản phẩm phù hợp</h3><p>Thử từ khóa ngắn hơn, một ảnh khác hoặc bỏ bộ lọc danh mục.</p></div>
+    </section>
+    <section class="catalog shell" aria-labelledby="recommendationTitle">
+      <div class="section-heading"><div><span class="eyebrow">KHÁM PHÁ THÊM</span><h2 id="recommendationTitle">Sản phẩm dành cho phiên này</h2><p id="recommendationMeta">Gợi ý từ catalog còn hàng</p></div></div>
+      <div class="recommendation-controls"><label><input type="checkbox" id="personalizationToggle"> Dùng tương tác trong phiên để gợi ý</label><button type="button" id="forgetSession">Xóa lịch sử và tắt cá nhân hóa</button><p>Lịch sử gồm tối đa 20 tương tác trong 30 phút, lưu trong cookie phiên có chữ ký. Chọn “Xem sản phẩm tương tự” để khám phá thêm.</p></div>
+      <div class="product-grid" id="recommendationGrid"></div>
     </section>
   </main>
 
