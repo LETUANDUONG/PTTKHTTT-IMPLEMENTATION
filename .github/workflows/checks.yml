@@ -3,6 +3,13 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
+  powershell-compatibility:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check scripts with Windows PowerShell 5.1
+        shell: powershell
+        run: .\tools\check_powershell.ps1
   tests:
     runs-on: ubuntu-latest
     steps:
